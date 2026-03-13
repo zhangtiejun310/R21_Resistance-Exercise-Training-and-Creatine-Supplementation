@@ -1,0 +1,1333 @@
+---
+title: "R21 Analysis_Ciaran Fairman"
+author: "ClinTrUSC- RDCD Core"
+starting date: October 14, 2025
+last updated date: March 12, 2026
+format: html
+editor: visual
+---
+
+# **Project Information**
+
+**Project Title:** Examining the Feasibility and Preliminary Effects of Resistance Exercise Training and Creatine Supplementation in Individuals Treated for Colorectal Cancer
+
+**PI:** Dr. Ciaran Fairman
+
+# Analytic Plan
+
+1.  Descriptive statistics for primary and secondary outcomes for both control (placebo) and experimental (creatine) groups at time points of pre- and post-intervention;
+
+2.  Descriptive statistics for progress on outcome measures for both control (placebo) and experimental (creatine) groups at time points of pre- and post-intervention;
+
+3.  ANCOVA results examining the progress on outcome measures over time for both groups after controlling baseline values.
+
+## **Data Preparation**
+
+### 1. Load packages
+
+The `echo: false` option disables the printing of code (only output is displayed).
+
+```{r}
+#| echo: false
+
+library(tidyverse)
+library(tidyr)
+library(dplyr)
+library(ggplot2)
+
+library(PROscorer) # for scoring QLQ-C30
+library(purrr)
+library(effectsize)
+library(janitor)
+library(broom)
+```
+
+### 2. Read data into R
+
+```{r}
+#| echo: false
+
+# Set working directory 
+#setwd("C:/Users/path/R21 Files/Data")
+
+# read data
+library(readxl)
+r21 <- read_xlsx("Data_R21.xlsx")
+
+head(r21)
+```
+
+### 3. Obtain Descriptive Statistics for demographic variables (optional)
+
+-   Categorical Variables
+
+    ```{r}
+    #| echo: false
+
+    library(tidyverse)
+    library(janitor)
+    # categorical variables
+    r21 %>%
+      select(complete, group, sex, race, ethnicity, marriage, education, CVD, respiratory_disease, kidney_disease, endocrine_disease, diabetes, osteoporosis_arthritis, hypertension_hypotension, diagnosis_date, stage, site, surgery, radiation, radiation_complete, chemotherapy, chemo_complete, immunotherapy, previous_neuropathy, current_neuropathy) %>%
+      map(~ tabyl(.x) %>% adorn_pct_formatting(digits = 1))
+
+    ```
+
+-   Continuous Variables
+
+    ```{r}
+    # continuous variables
+    r21 %>%
+      select(age, income) %>% 
+      map_dfr(~ tibble(
+        mean = mean(.x, na.rm = TRUE),
+        sd = sd(.x, na.rm = TRUE),
+        min = min(.x, na.rm = TRUE),
+        median = median(.x, na.rm = TRUE),
+        max = max(.x, na.rm = TRUE)
+      ), .id = "variable")
+    ```
+
+## **Scoring the subscales included in the data**
+
+### 1. IPAQ (Short Form)
+
+-   **First create a R function based on the IPAQ manual to Score the IPAQ items**
+
+    ```{r}
+    #| echo: false
+    #' Score IPAQ Short Form (reusable function)
+    #'
+    #' @param df A data.frame or tibble containing IPAQ short-form columns.
+    #' @param col_map Named character vector mapping required logical names to actual column names:
+    #'   required logical names: vig_days, vig_mins, mod_days, mod_mins, walk_days, walk_mins.
+    #'   optional: sit_hours OR sit_mins (either one).
+    #'   Example: c(vig_days="post_IPAQ_vigorous_days", vig_mins="post_IPAQ_vigorous_minutes", ...)
+    #' @param out Type of output: "full" (original cols + scored cols) or "scored_only" (only computed columns).
+    #' @param quiet If FALSE, prints progress / warnings; if TRUE, suppresses messages.
+    #' @return data.frame with scored IPAQ fields appended (or only scored fields if out="scored_only").
+    #' @examples
+    #' score_ipaq(df,
+    #'   col_map = c(vig_days="post_IPAQ_vigorous_days",
+    #'               vig_mins="post_IPAQ_vigorous_minutes",
+    #'               mod_days="post_IPAQ_moderate_days",
+    #'               mod_mins="post_IPAQ_moderate_minutes",
+    #'               walk_days="post_IPAQ_walk_days",
+    #'               walk_mins="post_IPAQ_walk_minutes",
+    #'               sit_hours="post_IPAQ_sitting_hours"),
+    #'   out = "full", quiet = FALSE)
+    #'
+    score_ipaq <- function(df, col_map, out = c("full", "scored_only"), quiet = FALSE) {
+      # --- minimal dependency: check for dplyr/tibble, prefer base if not available
+      has_dplyr <- requireNamespace("dplyr", quietly = TRUE)
+      if (!has_dplyr) {
+        warning("dplyr not installed — function will use base R. Consider installing dplyr for nicer output.")
+      }
+      out <- match.arg(out)
+      
+      # --- required logical names
+      required_keys <- c("vig_days","vig_mins","mod_days","mod_mins","walk_days","walk_mins")
+      optional_keys <- c("sit_hours","sit_mins")
+      all_keys <- c(required_keys, optional_keys)
+      
+      # --- validate col_map
+      if (missing(col_map) || !is.character(col_map) || is.null(names(col_map))) {
+        stop("col_map must be a named character vector mapping logical names to column names. See function docs.")
+      }
+      missing_keys <- setdiff(required_keys, names(col_map))
+      if (length(missing_keys) > 0) stop("col_map is missing required mappings: ", paste(missing_keys, collapse = ", "))
+      
+      # --- helper safe getter
+      safe_get <- function(dat, nm) if (nm %in% names(dat)) dat[[nm]] else rep(NA_real_, nrow(dat))
+      
+      # --- coerce to data.frame to allow both tibbles and dfs
+      df0 <- as.data.frame(df)
+      n0 <- nrow(df0)
+      if (!quiet) message("Scoring IPAQ for ", n0, " rows.")
+      
+      # --- pull columns (coerce to numeric where appropriate)
+      pull_num <- function(name) {
+        val <- safe_get(df0, col_map[[name]])
+        # if vector of factors/characters, coerce gracefully
+        if (is.factor(val)) val <- as.character(val)
+        suppressWarnings(as.numeric(val))
+      }
+      
+      vig_days_v <- round(pmin(pmax(pull_num("vig_days"), 0), 7))
+      mod_days_v <- round(pmin(pmax(pull_num("mod_days"), 0), 7))
+      walk_days_v <- round(pmin(pmax(pull_num("walk_days"), 0), 7))
+      
+      vig_mins_v <- pull_num("vig_mins")
+      mod_mins_v <- pull_num("mod_mins")
+      walk_mins_v <- pull_num("walk_mins")
+      
+      # negative -> NA
+      vig_mins_v[vig_mins_v < 0] <- NA_real_
+      mod_mins_v[mod_mins_v < 0] <- NA_real_
+      walk_mins_v[walk_mins_v < 0] <- NA_real_
+      
+      # cap at 180 min/day (IPAQ rule)
+      vig_mins_trunc <- ifelse(is.na(vig_mins_v), NA_real_, pmin(vig_mins_v, 180))
+      mod_mins_trunc <- ifelse(is.na(mod_mins_v), NA_real_, pmin(mod_mins_v, 180))
+      walk_mins_trunc <- ifelse(is.na(walk_mins_v), NA_real_, pmin(walk_mins_v, 180))
+      
+      # weekly minutes
+      vig_min_wk  <- ifelse(is.na(vig_days_v) | is.na(vig_mins_trunc), NA_real_, vig_days_v * vig_mins_trunc)
+      mod_min_wk  <- ifelse(is.na(mod_days_v) | is.na(mod_mins_trunc), NA_real_, mod_days_v * mod_mins_trunc)
+      walk_min_wk <- ifelse(is.na(walk_days_v) | is.na(walk_mins_trunc), NA_real_, walk_days_v * walk_mins_trunc)
+      
+      # detect sitting: prefer sit_hours mapping if present, otherwise sit_mins
+      sitting_minutes <- rep(NA_real_, n0)
+      if ("sit_hours" %in% names(col_map) && col_map[["sit_hours"]] %in% names(df0)) {
+        # convert hours to minutes (coerce numeric)
+        sit_h <- suppressWarnings(as.numeric(safe_get(df0, col_map[["sit_hours"]])))
+        sitting_minutes <- ifelse(is.na(sit_h), NA_real_, sit_h * 60)
+        if (!quiet) message("Using sitting hours -> converted to minutes.")
+      } else if ("sit_mins" %in% names(col_map) && col_map[["sit_mins"]] %in% names(df0)) {
+        sit_m <- suppressWarnings(as.numeric(safe_get(df0, col_map[["sit_mins"]])))
+        sitting_minutes <- sit_m
+        if (!quiet) message("Using sitting minutes column.")
+      } else {
+        if (!quiet) message("No sitting column provided/found.")
+      }
+      
+      # totals: sum but preserve NA if all component mins are NA
+      total_min_wk <- vig_min_wk
+      total_min_wk[is.na(total_min_wk)] <- 0
+      tmp_mod <- mod_min_wk; tmp_mod[is.na(tmp_mod)] <- 0
+      tmp_walk <- walk_min_wk; tmp_walk[is.na(tmp_walk)] <- 0
+      total_min_wk <- vig_min_wk * 0 + tmp_mod * 0 + tmp_walk * 0 # initialize
+      total_min_wk <- tmp_mod + tmp_walk + (ifelse(is.na(vig_min_wk), 0, vig_min_wk))
+      # set to NA if all are NA
+      all_na_mask <- is.na(vig_min_wk) & is.na(mod_min_wk) & is.na(walk_min_wk)
+      total_min_wk[all_na_mask] <- NA_real_
+      
+      # MET-min/week
+      vig_MET <- ifelse(is.na(vig_min_wk), NA_real_, 8.0 * vig_min_wk)
+      mod_MET <- ifelse(is.na(mod_min_wk), NA_real_, 4.0 * mod_min_wk)
+      walk_MET <- ifelse(is.na(walk_min_wk), NA_real_, 3.3 * walk_min_wk)
+      total_MET <- (ifelse(is.na(vig_MET), 0, vig_MET) +
+                      ifelse(is.na(mod_MET), 0, mod_MET) +
+                      ifelse(is.na(walk_MET), 0, walk_MET))
+      total_MET[all_na_mask] <- NA_real_
+      
+      # IPAQ category rules
+      cond_vig_ge3_and_1500 <- (!is.na(vig_days_v) & vig_days_v >= 3 & !is.na(vig_MET) & vig_MET >= 1500)
+      cond_total_ge3000 <- (!is.na(total_MET) & total_MET >= 3000)
+      cond_vig_ge3_20min <- (!is.na(vig_days_v) & vig_days_v >= 3 & !is.na(vig_mins_trunc) & vig_mins_trunc >= 20)
+      cond_modwalk_5days_30min <- ((!is.na(mod_days_v) & mod_days_v >= 5 & !is.na(mod_mins_trunc) & mod_mins_trunc >= 30) |
+                                     (!is.na(walk_days_v) & walk_days_v >= 5 & !is.na(walk_mins_trunc) & walk_mins_trunc >= 30))
+      cond_total_ge600 <- (!is.na(total_MET) & total_MET >= 600)
+      
+      ipaq_cat <- rep(NA_character_, n0)
+      ipaq_cat[which(cond_vig_ge3_and_1500 | cond_total_ge3000)] <- "High"
+      ipaq_cat[which(is.na(ipaq_cat) & (cond_vig_ge3_20min | cond_modwalk_5days_30min | cond_total_ge600))] <- "Moderate"
+      ipaq_cat[which(is.na(ipaq_cat))] <- "Low"
+      ipaq_cat <- factor(ipaq_cat, levels = c("Low", "Moderate", "High"))
+      
+      # build scored data.frame
+      scored <- data.frame(
+        vig_days = vig_days_v,
+        vig_mins = vig_mins_v,
+        vig_mins_trunc = vig_mins_trunc,
+        vig_min_wk = vig_min_wk,
+        vig_MET = vig_MET,
+        
+        mod_days = mod_days_v,
+        mod_mins = mod_mins_v,
+        mod_mins_trunc = mod_mins_trunc,
+        mod_min_wk = mod_min_wk,
+        mod_MET = mod_MET,
+        
+        walk_days = walk_days_v,
+        walk_mins = walk_mins_v,
+        walk_mins_trunc = walk_mins_trunc,
+        walk_min_wk = walk_min_wk,
+        walk_MET = walk_MET,
+        
+        total_min_wk = total_min_wk,
+        total_MET = total_MET,
+        
+        sitting_minutes = sitting_minutes,
+        ipaq_category = ipaq_cat,
+        stringsAsFactors = FALSE
+      )
+      
+      # combine with original data according to out arg
+      if (out == "full") {
+        res <- cbind(df0, scored)
+      } else {
+        res <- scored
+      }
+      
+      # restore tibble if input was tibble and dplyr available
+      if (inherits(df, "tbl_df") && has_dplyr) {
+        res <- dplyr::as_tibble(res)
+      }
+      
+      if (!quiet) message("IPAQ scoring complete. Output has ", nrow(res), " rows.")
+      return(res)
+    }
+    ```
+
+-   **Use the function to score the IPAQ items for both groups at the pre-intervention point**
+
+    ```{r}
+    #| echo: false
+    pre_cm <- c(vig_days="pre_IPAQ_vigorous_days",
+            vig_mins="pre_IPAQ_vigorous_minutes",
+            mod_days="pre_IPAQ_moderate_days",
+            mod_mins="pre_IPAQ_moderate_minutes",
+            walk_days="pre_IPAQ_walk_days",
+            walk_mins="pre_IPAQ_walk_minutes",
+            sit_hours="pre_IPAQ_sitting_hours")
+
+    pre_IPAQ_Scores <- score_ipaq(r21, col_map = pre_cm, out = "scored_only", quiet = TRUE)
+
+    ```
+
+    add prefix “*pre_IPAQ_Scored*” to the column names of *pre_IPAQ_Scores* for clarity and consistency
+
+    ```{r}
+    #| echo: false
+    NewColNames <- gsub(" ", "", paste("pre_IPAQ_Scored_", names(pre_IPAQ_Scores)))
+    colnames(pre_IPAQ_Scores) <- NewColNames
+
+    pre_IPAQ_Scores
+    ```
+
+-   **Use the function to score the IPAQ items for both groups at the post-intervention point**
+
+    ```{r}
+    #| echo: false
+    post_cm <- c(vig_days="post_IPAQ_vigorous_days",
+            vig_mins="post_IPAQ_vigorous_minutes",
+            mod_days="post_IPAQ_moderate_days",
+            mod_mins="post_IPAQ_moderate_minutes",
+            walk_days="post_IPAQ_walk_days",
+            walk_mins="post_IPAQ_walk_minutes",
+            sit_hours="post_IPAQ_sitting_hours")
+
+    post_IPAQ_Scores <- score_ipaq(r21, col_map = post_cm, out = "scored_only", quiet = TRUE)
+
+    ```
+
+    add prefix “*post_IPAQ_Scored*” to the column names of *post_IPAQ_Scores* for clarity and consistency
+
+    ```{r}
+    #| echo: false
+    NewColNames <- gsub(" ", "", paste("post_IPAQ_Scored_", names(post_IPAQ_Scores)))
+    colnames(post_IPAQ_Scores) <- NewColNames
+
+    post_IPAQ_Scores
+    ```
+
+### 2. QLQ-C30 Scoring: [qlq_c30: Score the EORTC QLQ-C30 Quality of Life Questionnaire](https://www.rdocumentation.org/packages/PROscorer/versions/0.0.4/topics/qlq_c30)
+
+The scoring can be completed using R Package **{PROscorer}**
+
+-   **Use the “qlq_c30” function from the PROscore package to score the QLQ-30 items for both groups at the pre-intervention point**
+
+    Save the results of the scored items as pre_Score*\_qlq_c30*
+
+    ```{r}
+    #| echo: false
+
+    pre_Score_qlq_c30 <- qlq_c30(r21, iprefix = "pre_EORTC_QLQ_C30_Q")
+    ```
+
+    add prefix “pre_EORTC_QLQ_C30\_” to column names of *pre_Score_qlq_c30*.
+
+    ```{r}
+    #| echo: false
+
+    NewColNames <- gsub(" ", "", paste("pre_EORTC_QLQ_C30_", names(pre_Score_qlq_c30)))
+    colnames(pre_Score_qlq_c30) <- NewColNames
+    pre_Score_qlq_c30
+    ```
+
+-   **Use the “qlq_c30” function from the PROscore package to score the QLQ-30 items for both groups at the post-intervention point**
+
+    Save the results of the scored items as *post_Score_qlq_c30*
+
+    ```{r}
+    #| echo: false
+
+    post_Score_qlq_c30 <- qlq_c30(r21, iprefix = "post_EORTC_QLQ_C30_Q")
+    ```
+
+    add prefix "post_EORTC_QLQ_C30\_" to column names of *post_Score_qlq_c30*
+
+    ```{r}
+    #| echo: false
+
+    NewColNames <- gsub(" ", "", paste("post_EORTC_QLQ_C30_", names(post_Score_qlq_c30)))
+    colnames(post_Score_qlq_c30) <- NewColNames
+
+    post_Score_qlq_c30
+    ```
+
+### 3. SarQoL Scoring
+
+The SarQol scale was scored following the scoring guidelines and R script (*20250407_Rscript_SarQoL*) provided by the research team. Two matrices of *pre_SarQol_score* and *post_SarQol_score* were generated.
+
+-   pre_SarQol_score
+
+    ```{r}
+    #| echo: false
+
+    pre_SarQol_score <- read.csv("PRE_SarQoL_score_form_full_OUTPUTtest.csv")
+    NewColNames <- gsub(" ", "", paste("pre_SarQoL_Score_", names(pre_SarQol_score)))
+    colnames(pre_SarQol_score) <- NewColNames
+    pre_SarQol_score <- pre_SarQol_score[, -1]
+
+    ```
+
+-   post_SarQol_score
+
+    ```{r}
+    #| echo: false
+
+    post_SarQol_score <- read.csv("POST_SarQoL_score_form_full_OUTPUTtest.csv")
+    NewColNames <- gsub(" ", "", paste("post_SarQoL_Score_", names(post_SarQol_score)))
+    colnames(post_SarQol_score) <- NewColNames
+    post_SarQol_score <- post_SarQol_score[, -1]
+
+    ```
+
+### 4. FACT-Cog Scoring: Followed the FACT-Cog Scoring Guidelines
+
+**Score the FACT-Cog items for both groups at the pre-intervention point**
+
+Obtain names of the FACT-Cog items at the pre-intervention point
+
+```{r}
+pre_Colnames <- grep("^pre_FACT_COG_", names(r21), value = TRUE)
+```
+
+Score the items based on the manual and data dictionary provided:
+
+-   *CogPCI-Perceived Cognitive Impairment:* (sum of item1-18) \* 18/*Divide by number of items answered*
+
+    ```{r}
+    #| echo: false
+
+    pre_PCI_items <- pre_Colnames[1:18]
+
+
+    pre_FACT_COG_PCI <- (rowSums(r21[, pre_PCI_items])*18)/(rowSums(!is.na(r21[, pre_PCI_items])))
+
+    ```
+
+-   CogOth-Comments from others: (sum of item21-24) \* 4/*Divide by number of items answered*
+
+    ```{r}
+    #| echo: false
+
+    pre_Oth_items <- pre_Colnames[21:24]
+
+    pre_FACT_COG_Oth <- (rowSums(r21[, pre_Oth_items])*4)/(rowSums(!is.na(r21[, pre_Oth_items])))
+
+    ```
+
+-   CogPCA-Perceived Cognitive Abilities: (sum of item25-31) \* 7/*Divide by number of items answered*
+
+    ```{r}
+    #| echo: false
+
+    pre_PCA_items <- pre_Colnames[25:31]
+
+    pre_FACT_COG_PCA <- (rowSums(r21[, pre_PCA_items])*7)/(rowSums(!is.na(r21[, pre_PCA_items])))
+
+    ```
+
+-   CogQOL-Impact of Perceived Cognitive Impairments on Quality of Life: (sum of item34-37) \* 4/*Divide by number of items answered*
+
+    ```{r}
+    #| echo: false
+
+    pre_QOL_items <- pre_Colnames[34:37]
+
+    pre_FACT_COG_QOL <- (rowSums(r21[, pre_QOL_items])*4)/(rowSums(!is.na(r21[, pre_QOL_items])))
+
+    ```
+
+-   Merge the scores into one data frame
+
+    ```{r}
+    #| echo: false
+
+    pre_FACT_Cog_Score <- data.frame(pre_FACT_COG_PCI, pre_FACT_COG_Oth, pre_FACT_COG_PCA, pre_FACT_COG_QOL)
+
+    pre_FACT_Cog_Score
+    ```
+
+#### **Score the FACT-Cog items for both groups at the post-intervention point**
+
+Obtain names of the FACT-Cog items at the post-intervention point
+
+```{r}
+post_Colnames <- grep("^post_FACT_COG_", names(r21), value = TRUE)
+```
+
+-   *CogPCI-Perceived Cognitive Impairment:* (sum of item1-18) \* 18/*Divide by number of items answered*
+
+    ```{r}
+    #| echo: false
+
+    post_PCI_items <- post_Colnames[1:18]
+
+
+    post_FACT_COG_PCI <- (rowSums(r21[, post_PCI_items])*18)/(rowSums(!is.na(r21[, post_PCI_items])))
+
+    ```
+
+-   CogOth-Comments from others: (sum of item21-24) \* 4/*Divide by number of items answered*
+
+    ```{r}
+    #| echo: false
+
+    post_Oth_items <- post_Colnames[21:24]
+
+    post_FACT_COG_Oth <- (rowSums(r21[, post_Oth_items])*4)/(rowSums(!is.na(r21[, post_Oth_items])))
+    ```
+
+-   CogPCA-Perceived Cognitive Abilities: (sum of item25-31) \* 7/*Divide by number of items answered*
+
+    ```{r}
+    #| echo: false
+
+    post_PCA_items <- post_Colnames[25:31]
+
+    post_FACT_COG_PCA <- (rowSums(r21[, post_PCA_items])*7)/(rowSums(!is.na(r21[, post_PCA_items])))
+    ```
+
+-   CogQOL-Impact of Perceived Cognitive Impairments on Quality of Life: (sum of item21-24) \* 4/*Divide by number of items answered*
+
+    ```{r}
+    #| echo: false
+
+    post_QOL_items <- post_Colnames[34:37]
+
+    post_FACT_COG_QOL <- (rowSums(r21[, post_QOL_items])*4)/(rowSums(!is.na(r21[, post_QOL_items])))
+    ```
+
+-   Merge the subscale scores into one data frame
+
+    ```{r}
+    #| echo: false
+
+    post_FACT_Cog_Score <- data.frame(post_FACT_COG_PCI, post_FACT_COG_Oth, post_FACT_COG_PCA, post_FACT_COG_QOL)
+
+    post_FACT_Cog_Score
+
+    ```
+
+### 5. Append the calculated scores or subscale scores to the dataset
+
+-   pre_IPAQ_Scores (27\*19)
+
+-   post_IPAQ_Scores (27\*19)
+
+-   pre_Score_qlq_c30 (27 \* 16)
+
+-   post_Score_qlq_c30 (27 \*16)
+
+-   pre_SarQol_score (27\*85)
+
+-   post_SarQol_score (27\*85)
+
+-   pre_FACT_Cog_Score (27\*4)
+
+-   post_FACT_Cog_Score (27\*4)
+
+```{r}
+#| echo: false
+
+r21_updated <- cbind(r21, pre_IPAQ_Scores, post_IPAQ_Scores, pre_Score_qlq_c30, post_Score_qlq_c30, pre_SarQol_score, post_SarQol_score, pre_FACT_Cog_Score, post_FACT_Cog_Score)
+
+```
+
+Save the data for next step analysis
+
+```{r}
+#| echo: false
+
+write.csv(r21_updated, "r21_scored_data.csv", row.names = F, sep = ", ")
+```
+
+## Analysis
+
+### **1. Define Variables for Analysis**
+
+**Body Composition:** Assessments of appendicular lean mass and whole-body fat mass and bone mineral content/density will be obtained via DEXA: (8 tiems\*2)
+
+-   *Baseline:* pre_height, pre_weight, pre_BMI, pre_lbm, pre_alm, pre_alm_height, pre_fat, pre_visceral_fat
+
+-   *Post:* post_height, post_weight, post_BMI, post_lbm, post_alm, post_alm_height, post_fat, post_visceral_fat
+
+**Muscular Strength** (3 items \*2)
+
+-   *Baseline:* pre_grip, pre_chest_press, pre_leg_extension
+
+-   *Post:* post_grip, post_chest_press, post_leg_extension
+
+***Physical Function:*** The sPPB will be used to assess lower body function. Self-reported physical activity will be obtained via the International Physical Activity Questionnaire.
+
+-   *Baseline:* pre_sppb_total, pre_IPAQ_Scored_total_MET
+
+-   *Post:* post_sppb_total, post_IPAQ_Scored_total_MET
+
+**Health-Related Quality of Life (HRQOL):** Cancer-specific HRQOL indices will be measured using the European Organization for Research and Treatment of Cancer QoL Questionnaire Core 30 (EORTC-QLQ-C30). Sarcopenia-related HRQOL will be assessed using a sarcopenia-specific questionnaire (SarQoL).
+
+-   *Baseline:*
+
+    **EORTC-QLQ-C30:** pre_EORTC_QLQ_C30_QLQTOTAL, pre_EORTC_QLQ_C30_QL, pre_EORTC_QLQ_C30_PF, pre_EORTC_QLQ_C30_RF, pre_EORTC_QLQ_C30_EF, pre_EORTC_QLQ_C30_CF, pre_EORTC_QLQ_C30_SF, pre_EORTC_QLQ_C30_FA, pre_EORTC_QLQ_C30_NV, pre_EORTC_QLQ_C30_PA, pre_EORTC_QLQ_C30_DY, pre_EORTC_QLQ_C30_SL, pre_EORTC_QLQ_C30_AP, pre_EORTC_QLQ_C30_CO, pre_EORTC_QLQ_C30_DI, pre_EORTC_QLQ_C30_FI
+
+    **SarQoL:** pre_SarQoL_Score_Total_score
+
+-   *Post:*
+
+    **EORTC-QLQ-C30:** post_EORTC_QLQ_C30_QLQTOTAL, post_EORTC_QLQ_C30_QL, post_EORTC_QLQ_C30_PF, post_EORTC_QLQ_C30_RF, post_EORTC_QLQ_C30_EF, post_EORTC_QLQ_C30_CF, post_EORTC_QLQ_C30_SF, post_EORTC_QLQ_C30_FA, post_EORTC_QLQ_C30_NV, post_EORTC_QLQ_C30_PA, post_EORTC_QLQ_C30_DY, post_EORTC_QLQ_C30_SL, post_EORTC_QLQ_C30_AP, post_EORTC_QLQ_C30_CO, post_EORTC_QLQ_C30_DI, post_EORTC_QLQ_C30_FI
+
+    **SarQoL:** post_SarQoL_Score_Total_score
+
+### **2. Descriptive Statistics for All Outcome Variables**
+
+-   Convert variables measured in lbs (pre_weight, post_weight, pre_grip, post_grip, pre_chest_press, post_chest_press, pre_leg_extension, post_leg_extension) or grams (pre_lbm, post_lbm, pre_fat, post_fat, pre_visceral_fat, post_viceral_fat) to be in kg
+
+    ```{r}
+    #| echo: false
+
+    r21_updated <- read.csv("r21_scored_data.csv")
+
+
+    g_To_kg <- 1/1000
+    lbs_TO_kg <- 0.453592
+
+    r21_updated$pre_weight <- r21_updated$pre_weight*lbs_TO_kg
+    r21_updated$post_weight <- r21_updated$post_weight*lbs_TO_kg
+
+    r21_updated$pre_grip <- r21_updated$pre_grip*lbs_TO_kg
+    r21_updated$post_grip <- r21_updated$post_grip*lbs_TO_kg
+
+    r21_updated$pre_chest_press <- r21_updated$pre_chest_press*lbs_TO_kg
+    r21_updated$post_chest_press <- r21_updated$post_chest_press*lbs_TO_kg
+
+    r21_updated$pre_leg_extension <- r21_updated$pre_leg_extension*lbs_TO_kg
+    r21_updated$post_leg_extension <- r21_updated$post_leg_extension*lbs_TO_kg
+
+    r21_updated$pre_lbm <- r21_updated$pre_lbm*g_To_kg
+    r21_updated$post_lbm <- r21_updated$post_lbm*g_To_kg
+
+    r21_updated$pre_alm <- r21_updated$pre_alm*g_To_kg
+    r21_updated$post_alm <- r21_updated$post_alm*g_To_kg
+
+    r21_updated$pre_fat <- r21_updated$pre_fat*g_To_kg
+    r21_updated$post_fat <- r21_updated$post_fat*g_To_kg
+
+    r21_updated$pre_visceral_fat <- r21_updated$pre_visceral_fat*g_To_kg
+    r21_updated$post_visceral_fat <- r21_updated$post_visceral_fat*g_To_kg
+
+    ```
+
+-   Prepare a dataset called *diff_dat* consisting the required variables from *r21_updated* data that contains the scored variables for the analysis
+
+    ```{r}
+    #| echo: false
+
+    diff_dat <- r21_updated %>%
+      select(id, group, complete, sex, ethnicity, race, marriage, education, age, 
+             income, #demographics
+             
+             pre_grip, pre_chest_press, pre_leg_extension, # muscular strength
+             
+             pre_weight, pre_lbm, pre_alm, pre_alm_height, pre_fat, pre_visceral_fat, 
+             pre_bf, pre_bmd, # body
+             
+             pre_sppb_total, # sPPB overall score
+             
+             pre_IPAQ_Scored_total_MET, # IPAQ overall score
+             
+             pre_EORTC_QLQ_C30_QLQTOTAL, pre_EORTC_QLQ_C30_QL, pre_EORTC_QLQ_C30_PF,  
+             pre_EORTC_QLQ_C30_RF, pre_EORTC_QLQ_C30_EF,  pre_EORTC_QLQ_C30_CF,  
+             pre_EORTC_QLQ_C30_SF, pre_EORTC_QLQ_C30_FA, pre_EORTC_QLQ_C30_NV, 
+             pre_EORTC_QLQ_C30_PA, pre_EORTC_QLQ_C30_DY, pre_EORTC_QLQ_C30_SL, 
+             pre_EORTC_QLQ_C30_AP, pre_EORTC_QLQ_C30_CO, pre_EORTC_QLQ_C30_DI, 
+             pre_EORTC_QLQ_C30_FI, 
+             pre_SarQoL_Score_Total_score, # EORTC_QLQ_C30 Overall score and subscales
+             
+             # post-intervention measures
+             post_grip, post_chest_press, post_leg_extension, 
+             
+             post_weight, post_lbm, post_alm, post_alm_height, post_fat, 
+             post_visceral_fat, post_bf, post_bmd,
+             
+             post_sppb_total, 
+             
+             post_IPAQ_Scored_total_MET, 
+             
+             post_EORTC_QLQ_C30_QLQTOTAL, post_EORTC_QLQ_C30_QL, post_EORTC_QLQ_C30_PF,
+             post_EORTC_QLQ_C30_RF, post_EORTC_QLQ_C30_EF,  post_EORTC_QLQ_C30_CF,  
+             post_EORTC_QLQ_C30_SF, post_EORTC_QLQ_C30_FA, post_EORTC_QLQ_C30_NV, 
+             post_EORTC_QLQ_C30_PA, post_EORTC_QLQ_C30_DY, post_EORTC_QLQ_C30_SL, 
+             post_EORTC_QLQ_C30_AP, post_EORTC_QLQ_C30_CO, post_EORTC_QLQ_C30_DI, 
+             post_EORTC_QLQ_C30_FI, 
+             
+             post_SarQoL_Score_Total_score) %>%
+      
+         # convert categorical variables to factors
+     
+       mutate(
+        complete = factor(complete, 
+                          levels = c(0, 1), 
+                          labels = c("No", "Yes")),
+        
+        group = factor(group, 
+                       levels = c(0, 1), 
+                       labels = c("creatine", "placebo")),
+        
+        sex = factor(sex, 
+                     levels = c(1, 2), 
+                     labels = c("male", "female")),
+        race = factor(race, 
+                      levels = c(1, 2), 
+                      labels = c("Hispanic or Latino", "Not Hispanic or Latino")),
+        
+        ethnicity = factor (ethnicity, 
+                            levels = c(1, 2, 3, 4, 5, 6), 
+                            labels = c("White", "Black/African American", "American 
+                                       Indian/Alaska Native", "Asian", 
+                                       "Native Hawaiian/Pacific Islander", "Other")),
+        education = factor (education, 
+                            levels = c(1,2,3,4,5,6,7,8), 
+                            labels = c("High school-not complete", 
+                                       "High school-graduate", "College-not complete",
+                                       "Associates degree", "Bachelors degree", 
+                                       "Masters degree", "Professional degree", 
+                                       "Doctoral degree")),
+        marriage = factor(marriage, 
+                          levels = c(1,2,3,4), 
+                          labels = c("Single/Never Married", "Married/Civil 
+                                     Partnership", "Divorced/Separated", "Widowed"))) 
+
+    ```
+
+-   Obtain descriptive statistics for both groups at both pre-intervention and post-intervention time points
+
+    ```{r}
+    #| echo: false
+
+
+    descriptive_all <- diff_dat%>%
+      select (group,
+              pre_grip, pre_chest_press, pre_leg_extension, # muscular strength
+             
+             pre_weight, pre_lbm, pre_alm, pre_alm_height, pre_fat, 
+             pre_visceral_fat, pre_bf,pre_bmd, # body
+             
+             pre_sppb_total, # sPPB overall score
+             
+             pre_IPAQ_Scored_total_MET, # IPAQ overall score
+             
+             pre_EORTC_QLQ_C30_QLQTOTAL, pre_EORTC_QLQ_C30_QL, pre_EORTC_QLQ_C30_PF,  
+             pre_EORTC_QLQ_C30_RF, pre_EORTC_QLQ_C30_EF,  pre_EORTC_QLQ_C30_CF,  
+             pre_EORTC_QLQ_C30_SF, pre_EORTC_QLQ_C30_FA, pre_EORTC_QLQ_C30_NV, 
+             pre_EORTC_QLQ_C30_PA, pre_EORTC_QLQ_C30_DY, pre_EORTC_QLQ_C30_SL, 
+             pre_EORTC_QLQ_C30_AP, pre_EORTC_QLQ_C30_CO, pre_EORTC_QLQ_C30_DI, 
+             pre_EORTC_QLQ_C30_FI, 
+             pre_SarQoL_Score_Total_score, # EORTC_QLQ_C30 Overall score and subscales
+             
+             # post-intervention measures
+             post_grip, post_chest_press, post_leg_extension, 
+             
+             post_weight, post_lbm, post_alm, post_alm_height, post_fat, 
+             post_visceral_fat, post_bf, post_bmd,
+             
+             post_sppb_total, 
+             
+             post_IPAQ_Scored_total_MET, 
+             
+             post_EORTC_QLQ_C30_QLQTOTAL, post_EORTC_QLQ_C30_QL, 
+             post_EORTC_QLQ_C30_PF,
+             post_EORTC_QLQ_C30_RF, post_EORTC_QLQ_C30_EF,  post_EORTC_QLQ_C30_CF,  
+             post_EORTC_QLQ_C30_SF, post_EORTC_QLQ_C30_FA, post_EORTC_QLQ_C30_NV, 
+             post_EORTC_QLQ_C30_PA, post_EORTC_QLQ_C30_DY, post_EORTC_QLQ_C30_SL, 
+             post_EORTC_QLQ_C30_AP, post_EORTC_QLQ_C30_CO, post_EORTC_QLQ_C30_DI, 
+             post_EORTC_QLQ_C30_FI, 
+             
+             post_SarQoL_Score_Total_score) %>%
+      
+      pivot_longer(-group, names_to = "variable", values_to = "value")%>%
+      
+      mutate(
+        variable = factor(variable, 
+                          levels = c("pre_grip","pre_chest_press",
+                                     "pre_leg_extension", 
+                                     
+                                     "pre_weight","pre_lbm","pre_alm",
+                                     "pre_alm_height","pre_fat", 
+                                     "pre_visceral_fat","pre_bf", "pre_bmd",
+                                     
+                                     "pre_sppb_total",
+                                     
+                                     "pre_IPAQ_Scored_total_MET",
+                                     "pre_EORTC_QLQ_C30_QLQTOTAL",
+                                     "pre_EORTC_QLQ_C30_QL", "pre_EORTC_QLQ_C30_PF",
+                                     "pre_EORTC_QLQ_C30_RF","pre_EORTC_QLQ_C30_EF",
+                                     "pre_EORTC_QLQ_C30_CF","pre_EORTC_QLQ_C30_SF",
+                                     "pre_EORTC_QLQ_C30_FA","pre_EORTC_QLQ_C30_NV",
+                                     "pre_EORTC_QLQ_C30_PA","pre_EORTC_QLQ_C30_DY",
+                                     "pre_EORTC_QLQ_C30_SL","pre_EORTC_QLQ_C30_AP",
+                                     "pre_EORTC_QLQ_C30_CO","pre_EORTC_QLQ_C30_DI",
+                                     "pre_EORTC_QLQ_C30_FI",
+                                     "pre_SarQoL_Score_Total_score",
+                                     
+                                     "post_grip","post_chest_press",
+                                     "post_leg_extension",
+                                     
+                                     "post_weight","post_lbm","post_alm", 
+                                     "post_alm_height","post_fat",
+                                     "post_visceral_fat", "post_bf", "post_bmd",
+                                     
+                                     "post_sppb_total",
+                                     
+                                     "post_IPAQ_Scored_total_MET",
+                                     "post_EORTC_QLQ_C30_QLQTOTAL",
+                                    "post_EORTC_QLQ_C30_QL","post_EORTC_QLQ_C30_PF",
+                                    "post_EORTC_QLQ_C30_RF","post_EORTC_QLQ_C30_EF",
+                                    "post_EORTC_QLQ_C30_CF","post_EORTC_QLQ_C30_SF",
+                                    "post_EORTC_QLQ_C30_FA","post_EORTC_QLQ_C30_NV",
+                                    "post_EORTC_QLQ_C30_PA","post_EORTC_QLQ_C30_DY",
+                                    "post_EORTC_QLQ_C30_SL","post_EORTC_QLQ_C30_AP",
+                                    "post_EORTC_QLQ_C30_CO","post_EORTC_QLQ_C30_DI",
+                                    "post_EORTC_QLQ_C30_FI",
+                                    
+                                    "post_SarQoL_Score_Total_score"))
+        )%>%
+      
+      group_by(variable, group) %>%
+      
+      summarise(
+        n = sum(!is.na(value)),
+        n_missing = sum(is.na(value)),
+        mean = mean(value, na.rm = TRUE),
+        sd = sd(value, na.rm = TRUE),
+        median = median(value, na.rm = TRUE),
+        min = min(value, na.rm = TRUE),
+        max = max(value, na.rm = TRUE),
+        .groups = "drop"
+      ) 
+    descriptive_all
+
+
+    ```
+
+    Save the results (optional)
+
+    ```{r}
+    #| echo: false
+
+
+    # write.csv(descriptive_all, "Descriptive Statistics of Pre- and Post- outcomes.csv", sep = ", ", row.names = F)
+    ```
+
+### **3. Descriptive Statistics for Outcome Change Scores (post-pre)**
+
+-   Select required variables from the diff_dat and and comput the individual change (post-pre) for all outcomes, save the new dataset as *all.df*, then convert it to a long format data named as *all_df_long.*
+
+    ```{r}
+    #| echo: false
+
+
+    all_df <- diff_dat %>%
+      select(group,
+             pre_grip, pre_chest_press, pre_leg_extension, # muscular strength
+             
+             pre_weight, pre_lbm, pre_alm, pre_alm_height, pre_fat,
+             pre_visceral_fat, pre_bf, pre_bmd, # body
+             
+             pre_sppb_total, # sPPB overall score
+             
+             pre_IPAQ_Scored_total_MET, # IPAQ overall score
+             
+             pre_EORTC_QLQ_C30_QLQTOTAL, pre_EORTC_QLQ_C30_QL, pre_EORTC_QLQ_C30_PF,  
+             pre_EORTC_QLQ_C30_RF, pre_EORTC_QLQ_C30_EF,  pre_EORTC_QLQ_C30_CF,  
+             pre_EORTC_QLQ_C30_SF, pre_EORTC_QLQ_C30_FA, pre_EORTC_QLQ_C30_NV, 
+             pre_EORTC_QLQ_C30_PA, pre_EORTC_QLQ_C30_DY, pre_EORTC_QLQ_C30_SL, 
+             pre_EORTC_QLQ_C30_AP, pre_EORTC_QLQ_C30_CO, pre_EORTC_QLQ_C30_DI, 
+             pre_EORTC_QLQ_C30_FI, 
+             pre_SarQoL_Score_Total_score, # EORTC_QLQ_C30 Overall score and subscales
+             
+             # post-intervention measures
+             post_grip, post_chest_press, post_leg_extension, 
+             
+             post_weight, post_lbm, post_alm, post_alm_height, post_fat, 
+             post_visceral_fat, post_bf, post_bmd,
+             
+             post_sppb_total, 
+             
+             post_IPAQ_Scored_total_MET, 
+             
+          post_EORTC_QLQ_C30_QLQTOTAL, post_EORTC_QLQ_C30_QL, post_EORTC_QLQ_C30_PF,
+             post_EORTC_QLQ_C30_RF, post_EORTC_QLQ_C30_EF,  post_EORTC_QLQ_C30_CF,  
+             post_EORTC_QLQ_C30_SF, post_EORTC_QLQ_C30_FA, post_EORTC_QLQ_C30_NV, 
+             post_EORTC_QLQ_C30_PA, post_EORTC_QLQ_C30_DY, post_EORTC_QLQ_C30_SL, 
+             post_EORTC_QLQ_C30_AP, post_EORTC_QLQ_C30_CO, post_EORTC_QLQ_C30_DI, 
+             post_EORTC_QLQ_C30_FI, 
+             
+             post_SarQoL_Score_Total_score) %>%
+      
+      mutate(
+        d_grip = post_grip - pre_grip,
+        d_chest_press = post_chest_press - pre_chest_press,
+        d_leg_extension = post_leg_extension - pre_leg_extension,
+        d_weight = post_weight - pre_weight,
+        d_lbm = post_lbm - pre_lbm,
+        d_alm = post_alm - pre_alm,
+        d_pre_alm_height = post_alm_height - pre_alm_height,
+        d_fat = post_fat - pre_fat,
+        d_visceral_fat = post_visceral_fat - pre_visceral_fat,
+        d_bf = post_bf - pre_bf,
+        d_bmd = post_bmd - pre_bmd,
+        d_sPPB = post_sppb_total - pre_sppb_total,
+        d_IPAQ = post_IPAQ_Scored_total_MET - pre_IPAQ_Scored_total_MET,
+        
+        d_EORTC_QLQ_Total = post_EORTC_QLQ_C30_QLQTOTAL - pre_EORTC_QLQ_C30_QLQTOTAL,
+        d_EORTC_QLQ_QL = post_EORTC_QLQ_C30_QL- pre_EORTC_QLQ_C30_QL, 
+        d_EORTC_QLQ_PF = post_EORTC_QLQ_C30_PF - pre_EORTC_QLQ_C30_PF, 
+        d_EORTC_QLQ_RF = post_EORTC_QLQ_C30_RF - pre_EORTC_QLQ_C30_RF, 
+        d_EORTC_QLQ_EF = post_EORTC_QLQ_C30_EF - pre_EORTC_QLQ_C30_EF,  
+        d_EORTC_QLQ_CF = post_EORTC_QLQ_C30_CF - pre_EORTC_QLQ_C30_CF, 
+        d_EORTC_QLQ_SF = post_EORTC_QLQ_C30_SF - pre_EORTC_QLQ_C30_SF, 
+        d_EORTC_QLQ_FA = post_EORTC_QLQ_C30_FA - pre_EORTC_QLQ_C30_FA, 
+        d_EORTC_QLQ_NV = post_EORTC_QLQ_C30_NV - pre_EORTC_QLQ_C30_NV, 
+        d_EORTC_QLQ_PA = post_EORTC_QLQ_C30_PA - pre_EORTC_QLQ_C30_PA, 
+        d_EORTC_QLQ_DY = post_EORTC_QLQ_C30_DY - pre_EORTC_QLQ_C30_DY, 
+        d_EORTC_QLQ_SL = post_EORTC_QLQ_C30_SL - pre_EORTC_QLQ_C30_SL, 
+        d_EORTC_QLQ_AP = post_EORTC_QLQ_C30_AP - pre_EORTC_QLQ_C30_AP, 
+        d_EORTC_QLQ_CO = post_EORTC_QLQ_C30_CO - pre_EORTC_QLQ_C30_CO, 
+        d_EORTC_QLQ_DI = post_EORTC_QLQ_C30_DI - pre_EORTC_QLQ_C30_DI, 
+        d_EORTC_QLQ_FI = post_EORTC_QLQ_C30_FI - pre_EORTC_QLQ_C30_FI, 
+        
+        d_SarQoL = post_SarQoL_Score_Total_score - pre_SarQoL_Score_Total_score
+      )
+
+    all_df_long <- all_df %>%
+      pivot_longer(
+        cols = c(d_grip, d_chest_press, d_leg_extension, 
+                 d_weight, d_lbm, d_alm, d_pre_alm_height, d_fat, d_visceral_fat, 
+                 d_bf, d_bmd,
+                 
+                 d_sPPB, 
+                 
+                 d_IPAQ, 
+                 
+                 d_EORTC_QLQ_Total, d_EORTC_QLQ_QL, d_EORTC_QLQ_PF, d_EORTC_QLQ_RF, 
+                 d_EORTC_QLQ_EF, d_EORTC_QLQ_CF, d_EORTC_QLQ_SF, d_EORTC_QLQ_FA, 
+                 d_EORTC_QLQ_NV, d_EORTC_QLQ_PA, d_EORTC_QLQ_DY, d_EORTC_QLQ_SL, 
+                 d_EORTC_QLQ_AP, d_EORTC_QLQ_CO, d_EORTC_QLQ_DI, d_EORTC_QLQ_FI, 
+                 
+                 d_SarQoL),
+        names_to = "variable",
+        values_to = "change"
+      )%>%
+      mutate(
+        variable = factor(variable,levels = c("d_grip", "d_chest_press", "d_leg_extension", "d_weight","d_lbm", "d_alm", "d_pre_alm_height", "d_fat", "d_visceral_fat", "d_bf", "d_bmd", "d_sPPB", "d_IPAQ","d_EORTC_QLQ_Total", "d_EORTC_QLQ_QL", "d_EORTC_QLQ_PF", "d_EORTC_QLQ_RF", "d_EORTC_QLQ_EF", "d_EORTC_QLQ_CF", "d_EORTC_QLQ_SF", "d_EORTC_QLQ_FA", "d_EORTC_QLQ_NV", "d_EORTC_QLQ_PA", "d_EORTC_QLQ_DY", "d_EORTC_QLQ_SL", "d_EORTC_QLQ_AP", "d_EORTC_QLQ_CO", "d_EORTC_QLQ_DI", "d_EORTC_QLQ_FI", "d_SarQoL"))
+      )
+
+    ```
+
+-   Boxplots: compare average change in outcomes between creatine and placebo groups (optional)
+
+    ```{r}
+    #| echo: false
+
+
+    ggplot(all_df_long, aes(x = group, y = change, fill = group)) +
+      geom_boxplot(position = position_dodge(width = 0.8), alpha = 0.6) +
+      facet_wrap(~ variable, scales = "free_y") +
+      labs(title = "Outcome Change Between Creatine and Placebo Groups", x = "Group", y = "Quantity of Change (post-pre)")
+    ```
+
+-   Descriptive statistics for outcome change scores (post-pre)
+
+    ```{r}
+    #| echo: false
+
+
+    descriptive_d <- all_df_long %>%
+      group_by(group, variable) %>%
+      summarise(
+        n = n(),
+        n_missing = sum(is.na(change)),
+        mean = mean(change, na.rm = TRUE),
+        sd = sd(change, na.rm = TRUE),
+        se = sd / sqrt(n)
+      ) %>%
+      ungroup()
+
+
+
+    descriptive_d <- descriptive_d[order(descriptive_d$variable),]
+    descriptive_d
+
+
+    ```
+
+    Save the results (optional)
+
+    ```{r}
+    #| echo: false
+
+
+    # write.csv(descriptive_d, "Descriptive Statistics of Progress in Outomes Between Placebo and Creatine Groups.csv", row.names = F, sep = " ")
+    ```
+
+### 4. Normality Check (Optional)
+
+-   Shapiro Test
+
+    ```{r}
+    #| echo: false
+
+
+    all_shapiro_results <- all_df_long %>%
+      group_by(variable, group) %>%
+      summarise(
+        p_shapiro = shapiro.test(change)$p.value,
+        .groups = "drop"
+      )
+
+    # Determine test type per exercise
+    all_test_choice <- all_shapiro_results %>%
+      group_by(variable) %>%
+      summarise(
+        any_non_normal = any(p_shapiro < 0.05, na.rm = TRUE),
+        test_type = if_else(any_non_normal, "Kruskal–Wallis", "ANOVA/t-test")
+      )
+    all_test_choice
+    ```
+
+-   T test Results for Outcomes with Shapiro Test p \> 0.05 (indicating normal distribution)
+
+    ```{r}
+    #| echo: false
+
+
+    T_vars <- all_test_choice[all_test_choice$any_non_normal == FALSE, 1]
+    T_vars
+
+    t_results <- all_df_long %>%
+      filter(variable %in% c("d_grip", "d_leg_extension", "d_weight", "d_fat", "d_visceral_fat", "d_EORTC_QLQ_Total", "d_EORTC_QLQ_QL", "d_EORTC_QLQ_FA", "d_SarQoL")) %>%
+      group_by(variable) %>%
+      nest() %>%
+      mutate(
+        # run t-test
+        t_test = map(data, ~ t.test(change ~ group, data = .x)),
+        tidy_result = map(t_test, tidy),
+        
+        # run Cohen's d from effectsize package
+        cohen_result = map(data, ~ effectsize::cohens_d(change ~ group, 
+                                            pooled_sd = T,
+                                            correction= T,
+                                            data = .x, 
+                                            ci = 0.95))
+      ) %>%
+      # unnest both t-test and cohen's d results
+      unnest(cols = c(tidy_result, cohen_result)) %>%
+      
+      # flip the sign of effect sizes so positive value means creatine > placebo
+      
+      # select and arrange relevant columns
+      select(variable, estimate, statistic, p.value, conf.low, conf.high,
+             Cohens_d, CI_low, CI_high) %>%
+      select(variable, estimate, statistic, p.value, conf.low, conf.high, Cohens_d)
+
+    ```
+
+-   Kruskal–Wallis Test Results for Outcomes with Shapiro Test p \< 0.05 (indicating non-normal distribution)
+
+    ```{r}
+    #| echo: false
+
+
+    KW_vars <- all_test_choice[all_test_choice$any_non_normal == TRUE, 1]
+    KW_vars
+
+    kw_results <- all_df_long %>%
+      filter(variable %in% c("d_chest_press", "d_lbm", "d_alm", "d_pre_alm_height", "d_bf","d_bmd", "d_sPPB", "d_IPAQ", "d_EORTC_QLQ_PF", "d_EORTC_QLQ_RF", "d_EORTC_QLQ_EF", "d_EORTC_QLQ_CF", "d_EORTC_QLQ_SF", "d_EORTC_QLQ_NV", "d_EORTC_QLQ_PA",	"d_EORTC_QLQ_DY",	"d_EORTC_QLQ_SL", "d_EORTC_QLQ_AP",	"d_EORTC_QLQ_CO",	"d_EORTC_QLQ_DI",	"d_EORTC_QLQ_FI")) %>%
+      group_by(variable) %>%
+      
+      nest() %>%
+      mutate(
+        # run Kruskal–Wallis test
+        kw_test = map(data, ~ kruskal.test(change ~ group, data = .x)),
+
+        # tidy results
+        tidy_result = map(kw_test, tidy),
+      
+     
+       # run Cohen's d from effectsize package
+        cohen_result = map(data, ~ effectsize::cohens_d(change ~ group, 
+                                            pooled_sd = T,
+                                            hedges_correction= T,
+                                            data = .x, 
+                                            ci = 0.95))
+      ) %>%
+      # unnest both t-test and cohen's d results
+      unnest(cols = c(tidy_result, cohen_result)) %>%
+      
+      # select and arrange relevant columns
+      select(variable, statistic, p.value, Cohens_d)
+
+
+    ```
+
+-   Combine the test results into one table
+
+    ```{r}
+    #| echo: false
+
+
+    # make the kw_results have the same columns as t_tests
+    kw_results$conf.low <- NA
+    kw_results$conf.high <- NA
+    kw_results$estimate <- NA
+    kw_results <- kw_results%>%
+      select (variable, estimate, statistic, p.value, conf.low, conf.high, Cohens_d)
+    total <- rbind(t_results, kw_results) %>%
+      mutate(
+        variable = factor(variable,levels = c("d_grip", "d_chest_press", "d_leg_extension", "d_weight", "d_lbm", "d_alm", "d_pre_alm_height", "d_fat", "d_visceral_fat", "d_bf", "d_bmd", "d_sPPB", "d_IPAQ","d_EORTC_QLQ_Total", "d_EORTC_QLQ_QL", "d_EORTC_QLQ_PF", "d_EORTC_QLQ_RF", "d_EORTC_QLQ_EF", "d_EORTC_QLQ_CF", "d_EORTC_QLQ_SF", "d_EORTC_QLQ_FA", "d_EORTC_QLQ_NV", "d_EORTC_QLQ_PA", "d_EORTC_QLQ_DY", "d_EORTC_QLQ_SL", "d_EORTC_QLQ_AP", "d_EORTC_QLQ_CO", "d_EORTC_QLQ_DI", "d_EORTC_QLQ_FI", "d_SarQoL"))
+      )
+
+    total <- total[order(total$variable), ]
+
+    ```
+
+-   Save the results (optional)
+
+    ```{r}
+    #| echo: false
+
+    # write.csv(total, "T Test or Kruskal–Wallis Test Results.csv", row.names = F, sep = ", ")
+    ```
+
+### **5. ANCOVA (post \~ group + baseline)**
+
+Model Results Interpretation:
+
+-   The `group` coefficient estimates the treatment effect **after adjusting for baseline**.
+
+-   This approach is more powerful and less biased than comparing change scores (`post - pre`).
+
+```{r}
+#| echo: false
+
+
+# Identify matching pre/post variable pairs
+outcomes <- c( "grip", "chest_press", "leg_extension", 
+               "weight","lbm", "alm", "alm_height", "fat", "visceral_fat", 
+               "bf", "bmd", 
+               "sppb_total",
+               "IPAQ_Scored_total_MET",
+               
+               "EORTC_QLQ_C30_QLQTOTAL", "EORTC_QLQ_C30_QL", "EORTC_QLQ_C30_PF",
+               "EORTC_QLQ_C30_RF", "EORTC_QLQ_C30_EF",  "EORTC_QLQ_C30_CF",
+               "EORTC_QLQ_C30_SF", "EORTC_QLQ_C30_FA", "EORTC_QLQ_C30_NV", 
+               "EORTC_QLQ_C30_PA", "EORTC_QLQ_C30_DY", "EORTC_QLQ_C30_SL", 
+               "EORTC_QLQ_C30_AP", "EORTC_QLQ_C30_CO", "EORTC_QLQ_C30_DI", 
+               "EORTC_QLQ_C30_FI", 
+               
+               "SarQoL_Score_Total_score")
+
+# using relevel (keeps other levels order) to make palcebo as reference group
+all_df$group <- relevel(factor(all_df$group), ref = "placebo")
+
+# Run ANCOVA for each outcome
+results_ancova <- map_df(outcomes, function(var) {
+  post_var <- paste0("post_", var)
+  pre_var  <- paste0("pre_", var)
+
+
+  model <- lm(as.formula(paste(post_var, "~ group +", pre_var)), data = all_df)
+  
+  # the coefficient for group (β₁) represents the adjusted mean difference between groups after controlling for baseline.
+  group_coef <- tidy(model) %>% filter(term == "groupcreatine")
+  
+  # Get residual SD (pooled, adjusted)
+  sigma_model <- sigma(model)
+
+# Adjusted Cohen's d
+  cohen_d <- group_coef$estimate / sigma_model
+  tidy(model, conf.int = TRUE, conf.level = 0.95) %>%
+    #filter(term == "groupcreatine") %>%  # only keep the group effect
+    mutate(outcome = var,
+           pre_var = pre_var,
+           post_var = post_var,
+           cohen_d = cohen_d)
+})
+
+results_ancova
+
+
+```
+
+Save the results (optional)
+
+```{r}
+# write.csv (results_ancova, "ANCOVA Model Results.csv", row.names = F, sep = ",")
+```
+
+### 6. Mixed Effect Model (Optional)
+
+lmer(value \~ time \* group + (1 \| id), data = data\[variable == measure, \], REML = TRUE)
+
+-   The `time × group` interaction tests whether *change over time* differs between groups.
+
+-   Automatically accounts for baseline and repeated measures.
+
+| Coefficient | Meaning |
+|-------------|---------|
+
+|  |  |
+|------------------------------------|------------------------------------|
+| `(Intercept)` | Mean of the reference cell (`time = pre`, `group = placebo`) |
+
+|            |                                                   |
+|------------|---------------------------------------------------|
+| `timepost` | Difference between post vs pre within **placebo** |
+
+|                 |                                                   |
+|-----------------|---------------------------------------------------|
+| `groupcreatine` | Difference between creatine vs placebo at **pre** |
+
+|  |  |
+|------------------------------------|------------------------------------|
+| `timepost:groupcreatine` | Difference in the **pre→post change** between creatine and placebo (the *interaction effect*) |
+
+First convert wide data *diff_dat to* long format data, and save the new data as *diff_long*
+
+```{r}
+#| echo: false
+
+diff_long <- diff_dat %>%
+  pivot_longer(
+    cols = starts_with(c("pre_", "post_")),
+    names_to = c("time", "variable"),
+    names_pattern = "(pre|post)_(.*)",
+    values_to = "value"
+  )
+```
+
+```{r}
+#| echo: false
+
+# load packages for mixed model
+library(lme4)
+library(lmerTest)
+library(broom.mixed)
+library(Matrix)
+
+# Get list of outcomes 
+measures <- unique(diff_long$variable)
+
+# set the reference group for time (pre) and group (placebo)
+diff_long$time <- relevel(factor(diff_long$time), ref = "pre")
+diff_long$group <- relevel(factor(diff_long$group), ref = "placebo")
+
+# Loop with map_df() 
+results <- map_df(measures, function(m) { 
+  data_m <- filter(diff_long, variable == m) # Fit mixed model 
+  model <- lmer(value ~ time * group + (1 | id), data = data_m, REML = TRUE) 
+  # Extract the interaction term (timepost:groupCreatine) 
+  tidy(model, effects = "fixed", conf.int = TRUE, conf.level = 0.95) %>% 
+    #filter(grepl("time.*:group", term)) %>% 
+    mutate(measure = m) 
+  }) 
+
+ 
+
+results 
+```
+
+Save the results (optional)
+
+```{r}
+#| echo: false
+
+
+# write.csv (results, "Mixed Effect Model Results.csv", row.names = F, sep = ",")
+```
+
+## Tidy Results for Table 5 and Table 6 in the Manuscript
+
+```{r}
+#| echo: false
+
+# Pull out statistics for all outcomes at both time points
+pre_creatine_num <- seq(1, 60, by = 2)
+pre_placebo_num <- seq(2, 60, by = 2)
+
+post_creatine_num <- seq(61, 120, by = 2)
+post_placebo_num <- seq(62, 120, by = 2)
+
+var_names <- c("n", "mean", "sd")
+
+
+
+pre_placebo <- descriptive_all[pre_placebo_num, var_names]
+colnames(pre_placebo) <- c("pre_placebo_n", "pre_placebo_mean", "pre_placebo_sd")
+
+pre_creatine <- descriptive_all[pre_creatine_num, var_names]
+colnames(pre_creatine) <- c("pre_creatine_n", "pre_creatine_mean", "pre_creatine_sd")
+
+post_placebo <- descriptive_all[post_placebo_num, var_names]
+colnames(post_placebo) <- c("post_placebo_n", "post_placebo_mean", "post_placebo_sd")
+
+post_creatine <- descriptive_all[post_creatine_num, var_names]
+colnames(post_creatine) <- c("post_creatine_n", "post_creatine_mean", "post_creatine_sd")
+
+# Pull out statistics for all outcome changes
+creatine_d_num <- seq(1, 60, by = 2)
+placebo_d_num <- seq(2, 60, by = 2)
+
+
+creatine_d <- descriptive_d[creatine_d_num, var_names]
+colnames(creatine_d) <- c("d_creatine_n", "d_creatine_mean", "d_creatine_sd")
+
+placebo_d <- descriptive_d[placebo_d_num, var_names]
+colnames(placebo_d) <- c("d_placebo_n", "d_placebo_mean", "d_placebo_sd")
+
+# Pull out ANCOVA statistics for each outcome
+coef_num <- seq(2, 90, by = 3)
+var_name_ancova <- c("outcome", "estimate", "conf.low", "conf.high", "p.value", "cohen_d")
+
+outcome_ancova <- results_ancova[coef_num, var_name_ancova]
+```
+
+Combine the statistics from different sources
+
+```{r}
+#| echo: false
+
+
+total_table <- cbind(pre_placebo, pre_creatine, post_placebo, post_creatine, placebo_d, creatine_d, outcome_ancova)
+
+# round values to two decimals
+
+total_table <- total_table %>%
+  mutate(across(where(is.double), ~ round(.x, 2)))
+
+# rearrange column names
+total_table <- total_table[, c(19, 1:18, 20:24)]
+total_table
+```
+
+Save the results
+
+```{r}
+#| echo: false
+
+write.csv (total_table, "Manuscript Table5 and Table6.csv", row.names = F, sep = ",")
+```

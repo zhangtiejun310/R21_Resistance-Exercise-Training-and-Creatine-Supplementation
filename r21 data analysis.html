@@ -1,0 +1,1880 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.5.57">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="author" content="ClinTrUSC- RDCD Core">
+
+<title>R21 Analysis_Ciaran Fairman</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="r21 data analysis_files/libs/clipboard/clipboard.min.js"></script>
+<script src="r21 data analysis_files/libs/quarto-html/quarto.js"></script>
+<script src="r21 data analysis_files/libs/quarto-html/popper.min.js"></script>
+<script src="r21 data analysis_files/libs/quarto-html/tippy.umd.min.js"></script>
+<script src="r21 data analysis_files/libs/quarto-html/anchor.min.js"></script>
+<link href="r21 data analysis_files/libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="r21 data analysis_files/libs/quarto-html/quarto-syntax-highlighting.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="r21 data analysis_files/libs/bootstrap/bootstrap.min.js"></script>
+<link href="r21 data analysis_files/libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="r21 data analysis_files/libs/bootstrap/bootstrap.min.css" rel="stylesheet" id="quarto-bootstrap" data-mode="light">
+
+
+</head>
+
+<body class="fullcontent">
+
+<div id="quarto-content" class="page-columns page-rows-contents page-layout-article">
+
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">R21 Analysis_Ciaran Fairman</h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    <div>
+    <div class="quarto-title-meta-heading">Author</div>
+    <div class="quarto-title-meta-contents">
+             <p>ClinTrUSC- RDCD Core </p>
+          </div>
+  </div>
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<section id="project-information" class="level1">
+<h1><strong>Project Information</strong></h1>
+<p><strong>Project Title:</strong> Examining the Feasibility and Preliminary Effects of Resistance Exercise Training and Creatine Supplementation in Individuals Treated for Colorectal Cancer</p>
+<p><strong>PI:</strong> Dr.&nbsp;Ciaran Fairman</p>
+</section>
+<section id="analytic-plan" class="level1">
+<h1>Analytic Plan</h1>
+<ol type="1">
+<li><p>Descriptive statistics for primary and secondary outcomes for both control (placebo) and experimental (creatine) groups at time points of pre- and post-intervention;</p></li>
+<li><p>Descriptive statistics for progress on outcome measures for both control (placebo) and experimental (creatine) groups at time points of pre- and post-intervention;</p></li>
+<li><p>ANCOVA results examining the progress on outcome measures over time for both groups after controlling baseline values.</p></li>
+</ol>
+<section id="data-preparation" class="level2">
+<h2 class="anchored" data-anchor-id="data-preparation"><strong>Data Preparation</strong></h2>
+<section id="load-packages" class="level3">
+<h3 class="anchored" data-anchor-id="load-packages">1. Load packages</h3>
+<p>The <code>echo: false</code> option disables the printing of code (only output is displayed).</p>
+<div class="cell">
+<div class="cell-output cell-output-stderr">
+<pre><code>── Attaching core tidyverse packages ──────────────────────── tidyverse 2.0.0 ──
+✔ dplyr     1.1.4     ✔ readr     2.1.5
+✔ forcats   1.0.0     ✔ stringr   1.5.1
+✔ ggplot2   4.0.0     ✔ tibble    3.2.1
+✔ lubridate 1.9.4     ✔ tidyr     1.3.1
+✔ purrr     1.0.4     
+── Conflicts ────────────────────────────────────────── tidyverse_conflicts() ──
+✖ dplyr::filter() masks stats::filter()
+✖ dplyr::lag()    masks stats::lag()
+ℹ Use the conflicted package (&lt;http://conflicted.r-lib.org/&gt;) to force all conflicts to become errors
+
+Attaching package: 'janitor'
+
+
+The following objects are masked from 'package:stats':
+
+    chisq.test, fisher.test</code></pre>
+</div>
+</div>
+</section>
+<section id="read-data-into-r" class="level3">
+<h3 class="anchored" data-anchor-id="read-data-into-r">2. Read data into R</h3>
+<div class="cell">
+<div class="cell-output cell-output-stderr">
+<pre><code>New names:
+• `` -&gt; `...13`
+• `` -&gt; `...15`
+• `` -&gt; `...17`
+• `` -&gt; `...19`
+• `` -&gt; `...21`
+• `` -&gt; `...23`
+• `` -&gt; `...25`
+• `` -&gt; `...37`
+• `` -&gt; `...68`
+• `` -&gt; `...138`
+• `` -&gt; `...146`
+• `` -&gt; `...184`
+• `` -&gt; `...199`
+• `` -&gt; `...212`
+• `` -&gt; `...217`
+• `` -&gt; `...231`
+• `` -&gt; `...235`
+• `` -&gt; `...244`
+• `` -&gt; `...275`
+• `` -&gt; `...345`
+• `` -&gt; `...353`
+• `` -&gt; `...391`
+• `` -&gt; `...406`
+• `` -&gt; `...419`
+• `` -&gt; `...424`
+• `` -&gt; `...438`</code></pre>
+</div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 6 × 441
+  id    baseline_date complete group   age   sex  race ethnicity marriage
+  &lt;chr&gt; &lt;chr&gt;            &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt;     &lt;dbl&gt;    &lt;dbl&gt;
+1 CR6   2024-06-19           1     1    76     1     1         2        3
+2 CR7   2024-06-21           1     1    56     2     1         2        2
+3 CR8   2024-06-17           1     0    58     1     1         2        2
+4 CR9   2024-09-23           1     0    68     2     1         2        2
+5 CR10  2024-09-26           1     0    39     2     2         2        1
+6 CR11  2024-09-30           1     0    52     2     1         2        2
+# ℹ 432 more variables: education &lt;dbl&gt;, income &lt;dbl&gt;, CVD &lt;dbl&gt;, ...13 &lt;chr&gt;,
+#   respiratory_disease &lt;dbl&gt;, ...15 &lt;chr&gt;, kidney_disease &lt;dbl&gt;, ...17 &lt;chr&gt;,
+#   endocrine_disease &lt;dbl&gt;, ...19 &lt;chr&gt;, diabetes &lt;dbl&gt;, ...21 &lt;chr&gt;,
+#   osteoporosis_arthritis &lt;dbl&gt;, ...23 &lt;chr&gt;, hypertension_hypotension &lt;dbl&gt;,
+#   ...25 &lt;chr&gt;, diagnosis_date &lt;chr&gt;, stage &lt;dbl&gt;, site &lt;dbl&gt;, surgery &lt;dbl&gt;,
+#   radiation &lt;dbl&gt;, radiation_complete &lt;chr&gt;, chemotherapy &lt;dbl&gt;,
+#   chemo_complete &lt;chr&gt;, immunotherapy &lt;dbl&gt;, previous_neuropathy &lt;dbl&gt;, …</code></pre>
+</div>
+</div>
+</section>
+<section id="obtain-descriptive-statistics-for-demographic-variables-optional" class="level3">
+<h3 class="anchored" data-anchor-id="obtain-descriptive-statistics-for-demographic-variables-optional">3. Obtain Descriptive Statistics for demographic variables (optional)</h3>
+<ul>
+<li><p>Categorical Variables</p>
+<div class="cell">
+<div class="cell-output cell-output-stdout">
+<pre><code>$complete
+ .x  n percent
+  0  3   11.1%
+  1 24   88.9%
+
+$group
+ .x  n percent
+  0 13   48.1%
+  1 14   51.9%
+
+$sex
+ .x  n percent
+  1 13   48.1%
+  2 14   51.9%
+
+$race
+ .x  n percent
+  1 20   74.1%
+  2  5   18.5%
+  4  1    3.7%
+  6  1    3.7%
+
+$ethnicity
+ .x  n percent valid_percent
+  1  1    3.7%          4.0%
+  2 24   88.9%         96.0%
+ NA  2    7.4%             -
+
+$marriage
+ .x  n percent valid_percent
+  1  3   11.1%         11.5%
+  2 17   63.0%         65.4%
+  3  4   14.8%         15.4%
+  4  2    7.4%          7.7%
+ NA  1    3.7%             -
+
+$education
+ .x n percent
+  2 3   11.1%
+  3 8   29.6%
+  4 1    3.7%
+  5 5   18.5%
+  6 8   29.6%
+  7 1    3.7%
+  8 1    3.7%
+
+$CVD
+ .x  n percent
+  1  4   14.8%
+  2 23   85.2%
+
+$respiratory_disease
+ .x  n percent
+  1  2    7.4%
+  2 25   92.6%
+
+$kidney_disease
+ .x  n percent
+  1  1    3.7%
+  2 26   96.3%
+
+$endocrine_disease
+ .x  n percent
+  1  8   29.6%
+  2 19   70.4%
+
+$diabetes
+ .x  n percent
+  1  4   14.8%
+  2 23   85.2%
+
+$osteoporosis_arthritis
+ .x  n percent
+  1  2    7.4%
+  2 25   92.6%
+
+$hypertension_hypotension
+ .x  n percent valid_percent
+  1 11   40.7%         42.3%
+  2 15   55.6%         57.7%
+ NA  1    3.7%             -
+
+$diagnosis_date
+             .x n percent
+           2002 1    3.7%
+           2022 1    3.7%
+    August 2009 1    3.7%
+    August 2013 1    3.7%
+    August 2019 1    3.7%
+    August 2022 1    3.7%
+  December 1999 1    3.7%
+   January 2014 1    3.7%
+   January 2020 3   11.1%
+      July 2012 1    3.7%
+      July 2021 2    7.4%
+      July 2023 1    3.7%
+      June 2015 1    3.7%
+      June 2019 1    3.7%
+      June 2024 1    3.7%
+     March 2023 1    3.7%
+       May 2017 1    3.7%
+       May 2021 1    3.7%
+  November 2015 1    3.7%
+  November 2019 1    3.7%
+  November 2020 1    3.7%
+  November 2022 1    3.7%
+  November 2023 1    3.7%
+ September 1999 1    3.7%
+
+$stage
+ .x  n percent
+  1  2    7.4%
+  2  4   14.8%
+  3 15   55.6%
+  4  6   22.2%
+
+$site
+ .x n percent
+  1 3   11.1%
+  2 2    7.4%
+  4 5   18.5%
+  5 6   22.2%
+  6 3   11.1%
+  7 8   29.6%
+
+$surgery
+ .x  n percent
+  0  2    7.4%
+  1 25   92.6%
+
+$radiation
+ .x  n percent valid_percent
+  0 13   48.1%         50.0%
+  1 13   48.1%         50.0%
+ NA  1    3.7%             -
+
+$radiation_complete
+             .x  n percent valid_percent
+           2022  1    3.7%          8.3%
+     April 2020  1    3.7%          8.3%
+     April 2024  1    3.7%          8.3%
+    August 2020  1    3.7%          8.3%
+   January 2022  1    3.7%          8.3%
+      July 2011  1    3.7%          8.3%
+      June 2021  1    3.7%          8.3%
+     March 2020  1    3.7%          8.3%
+  November 2015  1    3.7%          8.3%
+   October 2017  1    3.7%          8.3%
+   October 2024  1    3.7%          8.3%
+ September 2023  1    3.7%          8.3%
+           &lt;NA&gt; 15   55.6%             -
+
+$chemotherapy
+ .x  n percent
+  1 27  100.0%
+
+$chemo_complete
+            .x n percent valid_percent
+          2021 1    3.7%          4.3%
+    April 2020 1    3.7%          4.3%
+ December 2015 1    3.7%          4.3%
+ December 2020 1    3.7%          4.3%
+ December 2021 1    3.7%          4.3%
+ December 2022 1    3.7%          4.3%
+ February 2020 1    3.7%          4.3%
+ February 2021 1    3.7%          4.3%
+ February 2023 1    3.7%          4.3%
+     July 2011 1    3.7%          4.3%
+     July 2023 2    7.4%          8.7%
+     June 2000 1    3.7%          4.3%
+     June 2020 2    7.4%          8.7%
+     June 2024 1    3.7%          4.3%
+    March 2024 1    3.7%          4.3%
+      May 2014 1    3.7%          4.3%
+ November 2020 1    3.7%          4.3%
+ November 2021 1    3.7%          4.3%
+ November 2023 1    3.7%          4.3%
+  October 2017 1    3.7%          4.3%
+  October 2025 1    3.7%          4.3%
+          &lt;NA&gt; 4   14.8%             -
+
+$immunotherapy
+ .x  n percent valid_percent
+  0 25   92.6%         96.2%
+  1  1    3.7%          3.8%
+ NA  1    3.7%             -
+
+$previous_neuropathy
+ .x  n percent valid_percent
+  0 10   37.0%         38.5%
+  1 16   59.3%         61.5%
+ NA  1    3.7%             -
+
+$current_neuropathy
+ .x  n percent
+  0 14   51.9%
+  1 13   48.1%</code></pre>
+</div>
+</div></li>
+<li><p>Continuous Variables</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co"># continuous variables</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>r21 <span class="sc">%&gt;%</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(age, income) <span class="sc">%&gt;%</span> </span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">map_dfr</span>(<span class="sc">~</span> <span class="fu">tibble</span>(</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">mean =</span> <span class="fu">mean</span>(.x, <span class="at">na.rm =</span> <span class="cn">TRUE</span>),</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">sd =</span> <span class="fu">sd</span>(.x, <span class="at">na.rm =</span> <span class="cn">TRUE</span>),</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">min =</span> <span class="fu">min</span>(.x, <span class="at">na.rm =</span> <span class="cn">TRUE</span>),</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>    <span class="at">median =</span> <span class="fu">median</span>(.x, <span class="at">na.rm =</span> <span class="cn">TRUE</span>),</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>    <span class="at">max =</span> <span class="fu">max</span>(.x, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>  ), <span class="at">.id =</span> <span class="st">"variable"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 2 × 6
+  variable     mean       sd   min  median    max
+  &lt;chr&gt;       &lt;dbl&gt;    &lt;dbl&gt; &lt;dbl&gt;   &lt;dbl&gt;  &lt;dbl&gt;
+1 age          64.2     12.8    31    64.5     80
+2 income   134875.  173939.    160 76000   800000</code></pre>
+</div>
+</div></li>
+</ul>
+</section>
+</section>
+<section id="scoring-the-subscales-included-in-the-data" class="level2">
+<h2 class="anchored" data-anchor-id="scoring-the-subscales-included-in-the-data"><strong>Scoring the subscales included in the data</strong></h2>
+<section id="ipaq-short-form" class="level3">
+<h3 class="anchored" data-anchor-id="ipaq-short-form">1. IPAQ (Short Form)</h3>
+<ul>
+<li><p><strong>First create a R function based on the IPAQ manual to Score the IPAQ items</strong></p></li>
+<li><p><strong>Use the function to score the IPAQ items for both groups at the pre-intervention point</strong></p>
+<p>add prefix “<em>pre_IPAQ_Scored</em>” to the column names of&nbsp;<em>pre_IPAQ_Scores</em>&nbsp;for clarity and consistency</p>
+<div class="cell">
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 27 × 19
+   pre_IPAQ_Scored_vig_days pre_IPAQ_Scored_vig_mins pre_IPAQ_Scored_vig_mins_…¹
+                      &lt;dbl&gt;                    &lt;dbl&gt;                       &lt;dbl&gt;
+ 1                        3                       45                          45
+ 2                        0                       NA                          NA
+ 3                        2                      120                         120
+ 4                        0                       NA                          NA
+ 5                        3                       60                          60
+ 6                        2                       20                          20
+ 7                        0                       NA                          NA
+ 8                        3                       30                          30
+ 9                        2                       45                          45
+10                        0                       NA                          NA
+# ℹ 17 more rows
+# ℹ abbreviated name: ¹​pre_IPAQ_Scored_vig_mins_trunc
+# ℹ 16 more variables: pre_IPAQ_Scored_vig_min_wk &lt;dbl&gt;,
+#   pre_IPAQ_Scored_vig_MET &lt;dbl&gt;, pre_IPAQ_Scored_mod_days &lt;dbl&gt;,
+#   pre_IPAQ_Scored_mod_mins &lt;dbl&gt;, pre_IPAQ_Scored_mod_mins_trunc &lt;dbl&gt;,
+#   pre_IPAQ_Scored_mod_min_wk &lt;dbl&gt;, pre_IPAQ_Scored_mod_MET &lt;dbl&gt;,
+#   pre_IPAQ_Scored_walk_days &lt;dbl&gt;, pre_IPAQ_Scored_walk_mins &lt;dbl&gt;, …</code></pre>
+</div>
+</div></li>
+<li><p><strong>Use the function to score the IPAQ items for both groups at the post-intervention point</strong></p>
+<p>add prefix “<em>post_IPAQ_Scored</em>” to the column names of&nbsp;<em>post_IPAQ_Scores</em>&nbsp;for clarity and consistency</p>
+<div class="cell">
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 27 × 19
+   post_IPAQ_Scored_vig_days post_IPAQ_Scored_vig_mins post_IPAQ_Scored_vig_mi…¹
+                       &lt;dbl&gt;                     &lt;dbl&gt;                     &lt;dbl&gt;
+ 1                         3                        40                        40
+ 2                         3                        30                        30
+ 3                         3                        90                        90
+ 4                         4                        30                        30
+ 5                         5                        50                        50
+ 6                         5                        30                        30
+ 7                         4                        30                        30
+ 8                         3                        30                        30
+ 9                         1                        30                        30
+10                         2                       240                       180
+# ℹ 17 more rows
+# ℹ abbreviated name: ¹​post_IPAQ_Scored_vig_mins_trunc
+# ℹ 16 more variables: post_IPAQ_Scored_vig_min_wk &lt;dbl&gt;,
+#   post_IPAQ_Scored_vig_MET &lt;dbl&gt;, post_IPAQ_Scored_mod_days &lt;dbl&gt;,
+#   post_IPAQ_Scored_mod_mins &lt;dbl&gt;, post_IPAQ_Scored_mod_mins_trunc &lt;dbl&gt;,
+#   post_IPAQ_Scored_mod_min_wk &lt;dbl&gt;, post_IPAQ_Scored_mod_MET &lt;dbl&gt;,
+#   post_IPAQ_Scored_walk_days &lt;dbl&gt;, post_IPAQ_Scored_walk_mins &lt;dbl&gt;, …</code></pre>
+</div>
+</div></li>
+</ul>
+</section>
+<section id="qlq-c30-scoring-qlq_c30-score-the-eortc-qlq-c30-quality-of-life-questionnaire" class="level3">
+<h3 class="anchored" data-anchor-id="qlq-c30-scoring-qlq_c30-score-the-eortc-qlq-c30-quality-of-life-questionnaire">2. QLQ-C30 Scoring: <a href="https://www.rdocumentation.org/packages/PROscorer/versions/0.0.4/topics/qlq_c30">qlq_c30: Score the EORTC QLQ-C30 Quality of Life Questionnaire</a></h3>
+<p>The scoring can be completed using R Package&nbsp;<strong>{PROscorer}</strong></p>
+<ul>
+<li><p><strong>Use the “qlq_c30” function from the PROscore package to score the QLQ-30 items for both groups at the pre-intervention point</strong></p>
+<p>Save the results of the scored items as&nbsp;pre_Score<em>_qlq_c30</em></p>
+<p>add prefix “pre_EORTC_QLQ_C30_” to column names of <em>pre_Score_qlq_c30</em>.</p>
+<div class="cell">
+<div class="cell-output cell-output-stdout">
+<pre><code>   pre_EORTC_QLQ_C30_QL pre_EORTC_QLQ_C30_PF pre_EORTC_QLQ_C30_RF
+1              75.00000            100.00000            100.00000
+2              58.33333             86.66667            100.00000
+3              50.00000            100.00000            100.00000
+4              66.66667             80.00000             83.33333
+5              75.00000            100.00000            100.00000
+6             100.00000             93.33333            100.00000
+7              83.33333             93.33333            100.00000
+8             100.00000            100.00000            100.00000
+9              25.00000             40.00000              0.00000
+10             75.00000             93.33333             66.66667
+11            100.00000            100.00000            100.00000
+12             83.33333            100.00000            100.00000
+13             75.00000            100.00000            100.00000
+14             66.66667             93.33333            100.00000
+15             75.00000             93.33333            100.00000
+16             66.66667             66.66667             66.66667
+17             75.00000             86.66667             83.33333
+18            100.00000             80.00000            100.00000
+19             33.33333             73.33333             83.33333
+20             66.66667             93.33333            100.00000
+21             83.33333             73.33333            100.00000
+22             75.00000             73.33333            100.00000
+23             75.00000            100.00000            100.00000
+24             58.33333             93.33333             66.66667
+25             83.33333            100.00000            100.00000
+26             66.66667            100.00000             66.66667
+27             83.33333            100.00000            100.00000
+   pre_EORTC_QLQ_C30_EF pre_EORTC_QLQ_C30_CF pre_EORTC_QLQ_C30_SF
+1              75.00000            100.00000            100.00000
+2              50.00000             66.66667             83.33333
+3              83.33333             83.33333            100.00000
+4              75.00000            100.00000             83.33333
+5             100.00000             66.66667            100.00000
+6              75.00000             83.33333            100.00000
+7             100.00000            100.00000            100.00000
+8              91.66667            100.00000            100.00000
+9              16.66667             16.66667              0.00000
+10             91.66667            100.00000            100.00000
+11            100.00000            100.00000            100.00000
+12             75.00000             83.33333             83.33333
+13             91.66667             83.33333             83.33333
+14             83.33333            100.00000             66.66667
+15             50.00000            100.00000             66.66667
+16            100.00000             83.33333             66.66667
+17            100.00000             83.33333            100.00000
+18            100.00000             83.33333             50.00000
+19             50.00000             83.33333             50.00000
+20             91.66667             83.33333            100.00000
+21            100.00000            100.00000            100.00000
+22            100.00000            100.00000            100.00000
+23            100.00000             83.33333             83.33333
+24             50.00000             66.66667             66.66667
+25            100.00000            100.00000            100.00000
+26             83.33333            100.00000             83.33333
+27             91.66667             83.33333             66.66667
+   pre_EORTC_QLQ_C30_FA pre_EORTC_QLQ_C30_NV pre_EORTC_QLQ_C30_PA
+1              11.11111              0.00000              0.00000
+2              44.44444              0.00000              0.00000
+3              33.33333              0.00000              0.00000
+4              33.33333              0.00000              0.00000
+5              11.11111              0.00000             16.66667
+6              22.22222              0.00000              0.00000
+7               0.00000              0.00000              0.00000
+8              11.11111              0.00000              0.00000
+9             100.00000            100.00000             83.33333
+10             44.44444              0.00000             33.33333
+11              0.00000              0.00000              0.00000
+12             33.33333             33.33333             33.33333
+13             22.22222              0.00000              0.00000
+14             11.11111              0.00000             16.66667
+15             22.22222              0.00000             33.33333
+16             55.55556              0.00000             16.66667
+17             22.22222              0.00000              0.00000
+18             22.22222              0.00000              0.00000
+19             33.33333             16.66667             83.33333
+20             22.22222              0.00000             16.66667
+21             11.11111              0.00000             33.33333
+22             11.11111              0.00000             16.66667
+23             22.22222              0.00000              0.00000
+24             44.44444              0.00000             66.66667
+25             11.11111              0.00000             33.33333
+26              0.00000              0.00000              0.00000
+27             11.11111              0.00000              0.00000
+   pre_EORTC_QLQ_C30_DY pre_EORTC_QLQ_C30_SL pre_EORTC_QLQ_C30_AP
+1               0.00000              0.00000              0.00000
+2              33.33333             33.33333              0.00000
+3              33.33333             33.33333              0.00000
+4               0.00000            100.00000             33.33333
+5               0.00000              0.00000             33.33333
+6               0.00000             33.33333              0.00000
+7               0.00000              0.00000              0.00000
+8               0.00000              0.00000              0.00000
+9              66.66667            100.00000            100.00000
+10              0.00000              0.00000              0.00000
+11              0.00000              0.00000              0.00000
+12              0.00000             66.66667             33.33333
+13              0.00000             33.33333              0.00000
+14              0.00000              0.00000              0.00000
+15              0.00000             66.66667              0.00000
+16             66.66667              0.00000              0.00000
+17              0.00000              0.00000              0.00000
+18              0.00000             33.33333              0.00000
+19             33.33333            100.00000              0.00000
+20              0.00000              0.00000              0.00000
+21              0.00000              0.00000              0.00000
+22              0.00000              0.00000              0.00000
+23              0.00000             66.66667              0.00000
+24              0.00000             66.66667              0.00000
+25              0.00000              0.00000              0.00000
+26              0.00000              0.00000              0.00000
+27              0.00000             66.66667              0.00000
+   pre_EORTC_QLQ_C30_CO pre_EORTC_QLQ_C30_DI pre_EORTC_QLQ_C30_FI
+1               0.00000             66.66667              0.00000
+2               0.00000             66.66667              0.00000
+3               0.00000              0.00000              0.00000
+4              33.33333             33.33333             33.33333
+5               0.00000              0.00000              0.00000
+6              33.33333              0.00000              0.00000
+7               0.00000              0.00000             33.33333
+8               0.00000              0.00000              0.00000
+9              33.33333            100.00000            100.00000
+10             33.33333              0.00000              0.00000
+11              0.00000              0.00000              0.00000
+12             33.33333             33.33333              0.00000
+13              0.00000             33.33333              0.00000
+14             33.33333              0.00000             33.33333
+15              0.00000              0.00000              0.00000
+16              0.00000              0.00000              0.00000
+17              0.00000              0.00000              0.00000
+18              0.00000              0.00000             66.66667
+19            100.00000             33.33333              0.00000
+20              0.00000              0.00000              0.00000
+21             33.33333             33.33333              0.00000
+22              0.00000             66.66667              0.00000
+23              0.00000             33.33333             66.66667
+24              0.00000              0.00000              0.00000
+25             33.33333              0.00000              0.00000
+26              0.00000             33.33333             33.33333
+27              0.00000             66.66667              0.00000
+   pre_EORTC_QLQ_C30_QLQTOTAL
+1                    92.09402
+2                    77.60684
+3                    89.74359
+4                    76.02564
+5                    92.73504
+6                    89.44444
+7                    99.48718
+8                    98.50427
+9                    14.61538
+10                   87.73504
+11                  100.00000
+12                   75.00000
+13                   89.95726
+14                   90.94017
+15                   83.67521
+16                   80.34188
+17                   94.70085
+18                   89.05983
+19                   56.92308
+20                   94.57265
+21                   89.40171
+22                   90.68376
+23                   88.03419
+24                   74.27350
+25                   94.01709
+26                   92.30769
+27                   84.40171</code></pre>
+</div>
+</div></li>
+<li><p><strong>Use the “qlq_c30” function from the PROscore package to score the QLQ-30 items for both groups at the post-intervention point</strong></p>
+<p>Save the results of the scored items as <em>post_Score_qlq_c30</em></p>
+<p>add prefix “post_EORTC_QLQ_C30_” to column names of <em>post_Score_qlq_c30</em></p>
+<div class="cell">
+<div class="cell-output cell-output-stdout">
+<pre><code>   post_EORTC_QLQ_C30_QL post_EORTC_QLQ_C30_PF post_EORTC_QLQ_C30_RF
+1               91.66667             100.00000             100.00000
+2               75.00000              86.66667             100.00000
+3               66.66667             100.00000             100.00000
+4               83.33333              86.66667             100.00000
+5               66.66667             100.00000             100.00000
+6               83.33333             100.00000             100.00000
+7               83.33333              86.66667             100.00000
+8              100.00000             100.00000             100.00000
+9               58.33333              73.33333              50.00000
+10              91.66667             100.00000             100.00000
+11             100.00000             100.00000             100.00000
+12             100.00000             100.00000             100.00000
+13              91.66667             100.00000             100.00000
+14              75.00000              93.33333             100.00000
+15                    NA                    NA                    NA
+16              50.00000              60.00000              66.66667
+17             100.00000              86.66667             100.00000
+18                    NA                    NA                    NA
+19                    NA                    NA                    NA
+20              66.66667             100.00000             100.00000
+21              91.66667              93.33333             100.00000
+22              75.00000              80.00000             100.00000
+23              83.33333             100.00000             100.00000
+24              83.33333             100.00000             100.00000
+25              66.66667              93.33333             100.00000
+26              83.33333             100.00000             100.00000
+27              91.66667             100.00000             100.00000
+   post_EORTC_QLQ_C30_EF post_EORTC_QLQ_C30_CF post_EORTC_QLQ_C30_SF
+1              100.00000             100.00000             100.00000
+2               75.00000              83.33333             100.00000
+3               91.66667              83.33333             100.00000
+4               83.33333             100.00000              83.33333
+5              100.00000             100.00000             100.00000
+6               75.00000              66.66667             100.00000
+7              100.00000             100.00000             100.00000
+8               91.66667             100.00000             100.00000
+9               58.33333              66.66667              33.33333
+10              91.66667             100.00000             100.00000
+11             100.00000             100.00000             100.00000
+12              83.33333              66.66667             100.00000
+13              91.66667              83.33333             100.00000
+14              83.33333             100.00000              66.66667
+15                    NA                    NA                    NA
+16             100.00000              66.66667              66.66667
+17             100.00000              83.33333             100.00000
+18                    NA                    NA                    NA
+19                    NA                    NA                    NA
+20              91.66667             100.00000             100.00000
+21             100.00000              83.33333              33.33333
+22             100.00000             100.00000             100.00000
+23             100.00000             100.00000             100.00000
+24             100.00000              83.33333              66.66667
+25              91.66667              83.33333             100.00000
+26              75.00000             100.00000              66.66667
+27             100.00000              83.33333             100.00000
+   post_EORTC_QLQ_C30_FA post_EORTC_QLQ_C30_NV post_EORTC_QLQ_C30_PA
+1                0.00000               0.00000               0.00000
+2               33.33333               0.00000              33.33333
+3               22.22222               0.00000              16.66667
+4               22.22222               0.00000               0.00000
+5                0.00000               0.00000              16.66667
+6                0.00000               0.00000               0.00000
+7               11.11111              16.66667               0.00000
+8               11.11111               0.00000               0.00000
+9               44.44444             100.00000              33.33333
+10               0.00000               0.00000              16.66667
+11               0.00000               0.00000               0.00000
+12              11.11111               0.00000               0.00000
+13              11.11111               0.00000               0.00000
+14              33.33333               0.00000              16.66667
+15                    NA                    NA                    NA
+16              55.55556               0.00000              33.33333
+17               0.00000               0.00000               0.00000
+18                    NA                    NA                    NA
+19                    NA                    NA                    NA
+20              22.22222               0.00000               0.00000
+21              11.11111               0.00000               0.00000
+22               0.00000               0.00000              33.33333
+23               0.00000               0.00000               0.00000
+24              11.11111               0.00000               0.00000
+25              33.33333               0.00000              33.33333
+26              11.11111               0.00000              33.33333
+27               0.00000               0.00000              16.66667
+   post_EORTC_QLQ_C30_DY post_EORTC_QLQ_C30_SL post_EORTC_QLQ_C30_AP
+1                0.00000               0.00000               0.00000
+2                0.00000               0.00000               0.00000
+3               33.33333               0.00000               0.00000
+4               33.33333              33.33333               0.00000
+5                0.00000               0.00000              33.33333
+6                0.00000              33.33333               0.00000
+7                0.00000               0.00000              33.33333
+8                0.00000               0.00000               0.00000
+9               33.33333              33.33333             100.00000
+10               0.00000               0.00000               0.00000
+11               0.00000               0.00000               0.00000
+12               0.00000              66.66667               0.00000
+13               0.00000               0.00000               0.00000
+14              33.33333               0.00000               0.00000
+15                    NA                    NA                    NA
+16              66.66667              33.33333               0.00000
+17               0.00000               0.00000               0.00000
+18                    NA                    NA                    NA
+19                    NA                    NA                    NA
+20               0.00000               0.00000               0.00000
+21               0.00000               0.00000               0.00000
+22               0.00000               0.00000               0.00000
+23               0.00000               0.00000               0.00000
+24               0.00000              33.33333               0.00000
+25              33.33333              33.33333               0.00000
+26               0.00000              33.33333               0.00000
+27              33.33333              66.66667               0.00000
+   post_EORTC_QLQ_C30_CO post_EORTC_QLQ_C30_DI post_EORTC_QLQ_C30_FI
+1                0.00000               0.00000               0.00000
+2                0.00000              66.66667               0.00000
+3                0.00000              33.33333               0.00000
+4                0.00000              33.33333               0.00000
+5                0.00000               0.00000               0.00000
+6                0.00000               0.00000               0.00000
+7               33.33333              33.33333               0.00000
+8                0.00000               0.00000               0.00000
+9               33.33333             100.00000             100.00000
+10               0.00000               0.00000              33.33333
+11               0.00000               0.00000               0.00000
+12              33.33333               0.00000               0.00000
+13               0.00000               0.00000               0.00000
+14               0.00000               0.00000               0.00000
+15                    NA                    NA                    NA
+16               0.00000               0.00000               0.00000
+17               0.00000               0.00000               0.00000
+18                    NA                    NA                    NA
+19                    NA                    NA                    NA
+20               0.00000               0.00000               0.00000
+21               0.00000             100.00000               0.00000
+22               0.00000              66.66667               0.00000
+23               0.00000               0.00000               0.00000
+24               0.00000               0.00000               0.00000
+25               0.00000               0.00000               0.00000
+26               0.00000               0.00000              33.33333
+27              33.33333              33.33333               0.00000
+   post_EORTC_QLQ_C30_QLQTOTAL
+1                    100.00000
+2                     85.51282
+3                     89.95726
+4                     87.00855
+5                     96.15385
+6                     92.94872
+7                     89.14530
+8                     98.50427
+9                     46.45299
+10                    98.07692
+11                   100.00000
+12                    87.60684
+13                    97.22222
+14                    89.23077
+15                          NA
+16                    74.70085
+17                    97.69231
+18                          NA
+19                          NA
+20                    97.64957
+21                    84.52991
+22                    90.76923
+23                   100.00000
+24                    92.73504
+25                    87.30769
+26                    89.52991
+27                    84.61538</code></pre>
+</div>
+</div></li>
+</ul>
+</section>
+<section id="sarqol-scoring" class="level3">
+<h3 class="anchored" data-anchor-id="sarqol-scoring">3. SarQoL Scoring</h3>
+<p>The SarQol scale was scored following the scoring guidelines and R script (<em>20250407_Rscript_SarQoL</em>) provided by the research team. Two matrices of <em>pre_SarQol_score</em> and <em>post_SarQol_score</em> were generated.</p>
+<ul>
+<li><p>pre_SarQol_score</p></li>
+<li><p>post_SarQol_score</p></li>
+</ul>
+</section>
+<section id="fact-cog-scoring-followed-the-fact-cog-scoring-guidelines" class="level3">
+<h3 class="anchored" data-anchor-id="fact-cog-scoring-followed-the-fact-cog-scoring-guidelines">4. FACT-Cog Scoring: Followed the FACT-Cog Scoring Guidelines</h3>
+<p><strong>Score the FACT-Cog items for both groups at the pre-intervention point</strong></p>
+<p>Obtain names of the FACT-Cog items at the pre-intervention point</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>pre_Colnames <span class="ot">&lt;-</span> <span class="fu">grep</span>(<span class="st">"^pre_FACT_COG_"</span>, <span class="fu">names</span>(r21), <span class="at">value =</span> <span class="cn">TRUE</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>Score the items based on the manual and data dictionary provided:</p>
+<ul>
+<li><p><em>CogPCI-Perceived Cognitive Impairment:</em> (sum of item1-18) * 18/<em>Divide by number of items answered</em></p></li>
+<li><p>CogOth-Comments from others: (sum of item21-24) * 4/<em>Divide by number of items answered</em></p></li>
+<li><p>CogPCA-Perceived Cognitive Abilities: (sum of item25-31) * 7/<em>Divide by number of items answered</em></p></li>
+<li><p>CogQOL-Impact of Perceived Cognitive Impairments on Quality of Life: (sum of item34-37) * 4/<em>Divide by number of items answered</em></p></li>
+<li><p>Merge the scores into one data frame</p>
+<div class="cell">
+<div class="cell-output cell-output-stdout">
+<pre><code>   pre_FACT_COG_PCI pre_FACT_COG_Oth pre_FACT_COG_PCA pre_FACT_COG_QOL
+1                 9                0               18                0
+2                40                2                8                7
+3                 6                0               21                1
+4                 4                0               22                3
+5                 6                0               19                1
+6                25                0               17                2
+7                 2                0                3                0
+8                 3                0               28                0
+9                47                9               11                7
+10                2                0                5                0
+11                0                0                5                8
+12               25                1               18                2
+13               17                1               24                1
+14                9                0               19                0
+15                3                0               28                0
+16               24                1                9                1
+17                5                0               24                0
+18                8                0               26                0
+19               10                2               21                2
+20               12                0               23                1
+21                3                0               28                0
+22               14                0               15                0
+23               22                0               14                5
+24               12                1               23                1
+25               17                0               21                3
+26               10                0                7                0
+27                8                1               18                0</code></pre>
+</div>
+</div></li>
+</ul>
+<section id="score-the-fact-cog-items-for-both-groups-at-the-post-intervention-point" class="level4">
+<h4 class="anchored" data-anchor-id="score-the-fact-cog-items-for-both-groups-at-the-post-intervention-point"><strong>Score the FACT-Cog items for both groups at the post-intervention point</strong></h4>
+<p>Obtain names of the FACT-Cog items at the post-intervention point</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>post_Colnames <span class="ot">&lt;-</span> <span class="fu">grep</span>(<span class="st">"^post_FACT_COG_"</span>, <span class="fu">names</span>(r21), <span class="at">value =</span> <span class="cn">TRUE</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<ul>
+<li><p><em>CogPCI-Perceived Cognitive Impairment:</em> (sum of item1-18) * 18/<em>Divide by number of items answered</em></p></li>
+<li><p>CogOth-Comments from others: (sum of item21-24) * 4/<em>Divide by number of items answered</em></p></li>
+<li><p>CogPCA-Perceived Cognitive Abilities: (sum of item25-31) * 7/<em>Divide by number of items answered</em></p></li>
+<li><p>CogQOL-Impact of Perceived Cognitive Impairments on Quality of Life: (sum of item21-24) * 4/<em>Divide by number of items answered</em></p></li>
+<li><p>Merge the subscale scores into one data frame</p>
+<div class="cell">
+<div class="cell-output cell-output-stdout">
+<pre><code>   post_FACT_COG_PCI post_FACT_COG_Oth post_FACT_COG_PCA post_FACT_COG_QOL
+1                  0                 0                26                 0
+2                 28                 1                17                 5
+3                 14                 0                17                 0
+4                  5                 0                25                 0
+5                  6                 0                25                 0
+6                 29                 0                14                 4
+7                  2                 0                21                 0
+8                  8                 0                27                 0
+9                 42                 4                10                 6
+10                 3                 0                27                 0
+11                 4                 2                 9                 0
+12                 6                 0                26                 2
+13                 7                 0                27                 0
+14                13                 0                18                 0
+15                NA                NA                NA                NA
+16                28                 1                16                 4
+17                 3                 0                24                 1
+18                NA                NA                NA                NA
+19                NA                NA                NA                NA
+20                12                 0                23                 0
+21                 7                 0                27                 0
+22                 7                 0                18                 0
+23                18                 0                14                 4
+24                 6                 1                25                 1
+25                23                 2                15                 2
+26                 8                 0                12                 0
+27                 8                 0                14                 0</code></pre>
+</div>
+</div></li>
+</ul>
+</section>
+</section>
+<section id="append-the-calculated-scores-or-subscale-scores-to-the-dataset" class="level3">
+<h3 class="anchored" data-anchor-id="append-the-calculated-scores-or-subscale-scores-to-the-dataset">5. Append the calculated scores or subscale scores to the dataset</h3>
+<ul>
+<li><p>pre_IPAQ_Scores (27*19)</p></li>
+<li><p>post_IPAQ_Scores (27*19)</p></li>
+<li><p>pre_Score_qlq_c30 (27 * 16)</p></li>
+<li><p>post_Score_qlq_c30 (27 *16)</p></li>
+<li><p>pre_SarQol_score (27*85)</p></li>
+<li><p>post_SarQol_score (27*85)</p></li>
+<li><p>pre_FACT_Cog_Score (27*4)</p></li>
+<li><p>post_FACT_Cog_Score (27*4)</p></li>
+</ul>
+<p>Save the data for next step analysis</p>
+<div class="cell">
+<div class="cell-output cell-output-stderr">
+<pre><code>Warning in write.csv(r21_updated, "r21_scored_data.csv", row.names = F, :
+attempt to set 'sep' ignored</code></pre>
+</div>
+</div>
+</section>
+</section>
+<section id="analysis" class="level2">
+<h2 class="anchored" data-anchor-id="analysis">Analysis</h2>
+<section id="define-variables-for-analysis" class="level3">
+<h3 class="anchored" data-anchor-id="define-variables-for-analysis"><strong>1. Define Variables for Analysis</strong></h3>
+<p><strong>Body Composition:</strong> Assessments of appendicular lean mass and whole-body fat mass and bone mineral content/density will be obtained via DEXA: (8 tiems*2)</p>
+<ul>
+<li><p><em>Baseline:</em> pre_height, pre_weight, pre_BMI, pre_lbm, pre_alm, pre_alm_height, pre_fat, pre_visceral_fat</p></li>
+<li><p><em>Post:</em> post_height, post_weight, post_BMI, post_lbm, post_alm, post_alm_height, post_fat, post_visceral_fat</p></li>
+</ul>
+<p><strong>Muscular Strength</strong> (3 items *2)</p>
+<ul>
+<li><p><em>Baseline:</em> pre_grip, pre_chest_press, pre_leg_extension</p></li>
+<li><p><em>Post:</em> post_grip, post_chest_press, post_leg_extension</p></li>
+</ul>
+<p><strong><em>Physical Function:</em></strong> The sPPB will be used to assess lower body function. Self-reported physical activity will be obtained via the International Physical Activity Questionnaire.</p>
+<ul>
+<li><p><em>Baseline:</em> pre_sppb_total, pre_IPAQ_Scored_total_MET</p></li>
+<li><p><em>Post:</em> post_sppb_total, post_IPAQ_Scored_total_MET</p></li>
+</ul>
+<p><strong>Health-Related Quality of Life (HRQOL):</strong> Cancer-specific HRQOL indices will be measured using the European Organization for Research and Treatment of Cancer QoL Questionnaire Core 30 (EORTC-QLQ-C30). Sarcopenia-related HRQOL will be assessed using a sarcopenia-specific questionnaire (SarQoL).</p>
+<ul>
+<li><p><em>Baseline:</em></p>
+<p><strong>EORTC-QLQ-C30:</strong> pre_EORTC_QLQ_C30_QLQTOTAL, pre_EORTC_QLQ_C30_QL, pre_EORTC_QLQ_C30_PF, pre_EORTC_QLQ_C30_RF, pre_EORTC_QLQ_C30_EF, pre_EORTC_QLQ_C30_CF, pre_EORTC_QLQ_C30_SF, pre_EORTC_QLQ_C30_FA, pre_EORTC_QLQ_C30_NV, pre_EORTC_QLQ_C30_PA, pre_EORTC_QLQ_C30_DY, pre_EORTC_QLQ_C30_SL, pre_EORTC_QLQ_C30_AP, pre_EORTC_QLQ_C30_CO, pre_EORTC_QLQ_C30_DI, pre_EORTC_QLQ_C30_FI</p>
+<p><strong>SarQoL:</strong> pre_SarQoL_Score_Total_score</p></li>
+<li><p><em>Post:</em></p>
+<p><strong>EORTC-QLQ-C30:</strong> post_EORTC_QLQ_C30_QLQTOTAL, post_EORTC_QLQ_C30_QL, post_EORTC_QLQ_C30_PF, post_EORTC_QLQ_C30_RF, post_EORTC_QLQ_C30_EF, post_EORTC_QLQ_C30_CF, post_EORTC_QLQ_C30_SF, post_EORTC_QLQ_C30_FA, post_EORTC_QLQ_C30_NV, post_EORTC_QLQ_C30_PA, post_EORTC_QLQ_C30_DY, post_EORTC_QLQ_C30_SL, post_EORTC_QLQ_C30_AP, post_EORTC_QLQ_C30_CO, post_EORTC_QLQ_C30_DI, post_EORTC_QLQ_C30_FI</p>
+<p><strong>SarQoL:</strong> post_SarQoL_Score_Total_score</p></li>
+</ul>
+</section>
+<section id="descriptive-statistics-for-all-outcome-variables" class="level3">
+<h3 class="anchored" data-anchor-id="descriptive-statistics-for-all-outcome-variables"><strong>2. Descriptive Statistics for All Outcome Variables</strong></h3>
+<ul>
+<li><p>Convert variables measured in lbs (pre_weight, post_weight, pre_grip, post_grip, pre_chest_press, post_chest_press, pre_leg_extension, post_leg_extension) or grams (pre_lbm, post_lbm, pre_fat, post_fat, pre_visceral_fat, post_viceral_fat) to be in kg</p></li>
+<li><p>Prepare a dataset called&nbsp;<em>diff_dat</em>&nbsp;consisting the required variables from <em>r21_updated</em> data that contains the scored variables for the analysis</p></li>
+<li><p>Obtain descriptive statistics for both groups at both pre-intervention and post-intervention time points</p>
+<div class="cell">
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 120 × 9
+   variable          group        n n_missing  mean    sd median   min   max
+   &lt;fct&gt;             &lt;fct&gt;    &lt;int&gt;     &lt;int&gt; &lt;dbl&gt; &lt;dbl&gt;  &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt;
+ 1 pre_grip          creatine    13         0  38.7  9.99   38.6 22.7   52.2
+ 2 pre_grip          placebo     14         0  30.1  8.08   31.8 13.6   43.1
+ 3 pre_chest_press   creatine    13         0  49.4 22.1    40.8 24.9   90.7
+ 4 pre_chest_press   placebo     14         0  32.4 14.9    30.6  4.54  61.2
+ 5 pre_leg_extension creatine    11         2  48.5 16.4    47.6 27.2   77.1
+ 6 pre_leg_extension placebo     14         0  34.2 16.4    32.9  4.54  63.5
+ 7 pre_weight        creatine    13         0  92.2 17.8    89.6 68.0  118. 
+ 8 pre_weight        placebo     14         0  80.8 13.1    77.8 63.4  113. 
+ 9 pre_lbm           creatine    13         0  59.0 11.8    60.1 40.8   76.9
+10 pre_lbm           placebo     14         0  49.9  6.66   48.9 38.6   67.7
+# ℹ 110 more rows</code></pre>
+</div>
+</div>
+<p>Save the results (optional)</p></li>
+</ul>
+</section>
+<section id="descriptive-statistics-for-outcome-change-scores-post-pre" class="level3">
+<h3 class="anchored" data-anchor-id="descriptive-statistics-for-outcome-change-scores-post-pre"><strong>3. Descriptive Statistics for Outcome Change Scores (post-pre)</strong></h3>
+<ul>
+<li><p>Select required variables from the diff_dat and and comput the individual change (post-pre) for all outcomes, save the new dataset as <em>all.df</em>, then convert it to a long format data named as&nbsp;<em>all_df_long.</em></p></li>
+<li><p>Boxplots: compare average change in outcomes between creatine and placebo groups (optional)</p>
+<div class="cell">
+<div class="cell-output cell-output-stderr">
+<pre><code>Warning: Removed 94 rows containing non-finite outside the scale range
+(`stat_boxplot()`).</code></pre>
+</div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="r21-data-analysis_files/figure-html/unnamed-chunk-35-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div></li>
+<li><p>Descriptive statistics for outcome change scores (post-pre)</p>
+<div class="cell">
+<div class="cell-output cell-output-stderr">
+<pre><code>`summarise()` has grouped output by 'group'. You can override using the
+`.groups` argument.</code></pre>
+</div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 60 × 7
+   group    variable            n n_missing    mean    sd    se
+   &lt;fct&gt;    &lt;fct&gt;           &lt;int&gt;     &lt;int&gt;   &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt;
+ 1 creatine d_grip             13         0  0.174   4.19 1.16 
+ 2 placebo  d_grip             14         3  0.619   2.70 0.722
+ 3 creatine d_chest_press      13         0  8.55    5.64 1.57 
+ 4 placebo  d_chest_press      14         3  6.80    3.80 1.01 
+ 5 creatine d_leg_extension    13         2 13.0     8.61 2.39 
+ 6 placebo  d_leg_extension    14         3 11.8     7.23 1.93 
+ 7 creatine d_weight           13         0  0.931   2.73 0.756
+ 8 placebo  d_weight           14         3 -0.0326  1.28 0.341
+ 9 creatine d_lbm              13         0  1.87    2.91 0.808
+10 placebo  d_lbm              14         3  0.580   2.08 0.557
+# ℹ 50 more rows</code></pre>
+</div>
+</div>
+<p>Save the results (optional)</p></li>
+</ul>
+</section>
+<section id="normality-check-optional" class="level3">
+<h3 class="anchored" data-anchor-id="normality-check-optional">4. Normality Check (Optional)</h3>
+<ul>
+<li><p>Shapiro Test</p>
+<div class="cell">
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 30 × 3
+   variable         any_non_normal test_type     
+   &lt;fct&gt;            &lt;lgl&gt;          &lt;chr&gt;         
+ 1 d_grip           FALSE          ANOVA/t-test  
+ 2 d_chest_press    TRUE           Kruskal–Wallis
+ 3 d_leg_extension  FALSE          ANOVA/t-test  
+ 4 d_weight         FALSE          ANOVA/t-test  
+ 5 d_lbm            TRUE           Kruskal–Wallis
+ 6 d_alm            TRUE           Kruskal–Wallis
+ 7 d_pre_alm_height TRUE           Kruskal–Wallis
+ 8 d_fat            FALSE          ANOVA/t-test  
+ 9 d_visceral_fat   FALSE          ANOVA/t-test  
+10 d_bf             TRUE           Kruskal–Wallis
+# ℹ 20 more rows</code></pre>
+</div>
+</div></li>
+<li><p>T test Results for Outcomes with Shapiro Test p &gt; 0.05 (indicating normal distribution)</p>
+<div class="cell">
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 9 × 1
+  variable         
+  &lt;fct&gt;            
+1 d_grip           
+2 d_leg_extension  
+3 d_weight         
+4 d_fat            
+5 d_visceral_fat   
+6 d_EORTC_QLQ_Total
+7 d_EORTC_QLQ_QL   
+8 d_EORTC_QLQ_FA   
+9 d_SarQoL         </code></pre>
+</div>
+<div class="cell-output cell-output-stderr">
+<pre><code>Warning: There were 9 warnings in `mutate()`.
+The first warning was:
+ℹ In argument: `cohen_result = map(...)`.
+ℹ In group 1: `variable = d_grip`.
+Caused by warning:
+! Missing values detected. NAs dropped.
+ℹ Run `dplyr::last_dplyr_warnings()` to see the 8 remaining warnings.</code></pre>
+</div>
+</div></li>
+<li><p>Kruskal–Wallis Test Results for Outcomes with Shapiro Test p &lt; 0.05 (indicating non-normal distribution)</p>
+<div class="cell">
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 21 × 1
+   variable        
+   &lt;fct&gt;           
+ 1 d_chest_press   
+ 2 d_lbm           
+ 3 d_alm           
+ 4 d_pre_alm_height
+ 5 d_bf            
+ 6 d_bmd           
+ 7 d_sPPB          
+ 8 d_IPAQ          
+ 9 d_EORTC_QLQ_PF  
+10 d_EORTC_QLQ_RF  
+# ℹ 11 more rows</code></pre>
+</div>
+<div class="cell-output cell-output-stderr">
+<pre><code>Warning: There were 25 warnings in `mutate()`.
+The first warning was:
+ℹ In argument: `cohen_result = map(...)`.
+ℹ In group 1: `variable = d_chest_press`.
+Caused by warning:
+! Missing values detected. NAs dropped.
+ℹ Run `dplyr::last_dplyr_warnings()` to see the 24 remaining warnings.</code></pre>
+</div>
+</div></li>
+<li><p>Combine the test results into one table</p></li>
+<li><p>Save the results (optional)</p></li>
+</ul>
+</section>
+<section id="ancova-post-group-baseline" class="level3">
+<h3 class="anchored" data-anchor-id="ancova-post-group-baseline"><strong>5. ANCOVA (post ~ group + baseline)</strong></h3>
+<p>Model Results Interpretation:</p>
+<ul>
+<li><p>The <code>group</code> coefficient estimates the treatment effect <strong>after adjusting for baseline</strong>.</p></li>
+<li><p>This approach is more powerful and less biased than comparing change scores (<code>post - pre</code>).</p></li>
+</ul>
+<div class="cell">
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 90 × 11
+   term         estimate std.error statistic  p.value conf.low conf.high outcome
+   &lt;chr&gt;           &lt;dbl&gt;     &lt;dbl&gt;     &lt;dbl&gt;    &lt;dbl&gt;    &lt;dbl&gt;     &lt;dbl&gt; &lt;chr&gt;  
+ 1 (Intercept)    2.90      3.03      0.957  3.49e- 1   -3.40       9.20 grip   
+ 2 groupcreati…   0.0577    1.61      0.0359 9.72e- 1   -3.28       3.40 grip   
+ 3 pre_grip       0.928     0.0891   10.4    9.35e-10    0.743      1.11 grip   
+ 4 (Intercept)    2.93      2.40      1.22   2.35e- 1   -2.06       7.92 chest_…
+ 5 groupcreati…   0.436     2.00      0.219  8.29e- 1   -3.71       4.59 chest_…
+ 6 pre_chest_p…   1.10      0.0530   20.8    1.64e-15    0.995      1.22 chest_…
+ 7 (Intercept)   15.5       5.40      2.86   1.00e- 2    4.14      26.8  leg_ex…
+ 8 groupcreati…   2.07      3.59      0.575  5.72e- 1   -5.45       9.59 leg_ex…
+ 9 pre_leg_ext…   0.907     0.122     7.43   4.93e- 7    0.651      1.16 leg_ex…
+10 (Intercept)    1.93      2.60      0.743  4.65e- 1   -3.48       7.34 weight 
+# ℹ 80 more rows
+# ℹ 3 more variables: pre_var &lt;chr&gt;, post_var &lt;chr&gt;, cohen_d &lt;dbl&gt;</code></pre>
+</div>
+</div>
+<p>Save the results (optional)</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb26"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a><span class="co"># write.csv (results_ancova, "ANCOVA Model Results.csv", row.names = F, sep = ",")</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+</section>
+<section id="mixed-effect-model-optional" class="level3">
+<h3 class="anchored" data-anchor-id="mixed-effect-model-optional">6. Mixed Effect Model (Optional)</h3>
+<p>lmer(value ~ time * group + (1 | id), data = data[variable == measure, ], REML = TRUE)</p>
+<ul>
+<li><p>The <code>time × group</code> interaction tests whether <em>change over time</em> differs between groups.</p></li>
+<li><p>Automatically accounts for baseline and repeated measures.</p></li>
+</ul>
+<table class="caption-top">
+<thead>
+<tr class="header">
+<th>Coefficient</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+</tbody>
+</table>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<tbody>
+<tr class="odd">
+<td><code>(Intercept)</code></td>
+<td>Mean of the reference cell (<code>time = pre</code>, <code>group = placebo</code>)</td>
+</tr>
+</tbody>
+</table>
+<table class="caption-top table">
+<tbody>
+<tr class="odd">
+<td><code>timepost</code></td>
+<td>Difference between post vs pre within <strong>placebo</strong></td>
+</tr>
+</tbody>
+</table>
+<table class="caption-top table">
+<tbody>
+<tr class="odd">
+<td><code>groupcreatine</code></td>
+<td>Difference between creatine vs placebo at <strong>pre</strong></td>
+</tr>
+</tbody>
+</table>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<tbody>
+<tr class="odd">
+<td><code>timepost:groupcreatine</code></td>
+<td>Difference in the <strong>pre→post change</strong> between creatine and placebo (the <em>interaction effect</em>)</td>
+</tr>
+</tbody>
+</table>
+<p>First convert wide data <em>diff_dat to</em> long format data, and save the new data as <em>diff_long</em></p>
+<div class="cell">
+<div class="cell-output cell-output-stderr">
+<pre><code>Loading required package: Matrix</code></pre>
+</div>
+<div class="cell-output cell-output-stderr">
+<pre><code>
+Attaching package: 'Matrix'</code></pre>
+</div>
+<div class="cell-output cell-output-stderr">
+<pre><code>The following objects are masked from 'package:tidyr':
+
+    expand, pack, unpack</code></pre>
+</div>
+<div class="cell-output cell-output-stderr">
+<pre><code>
+Attaching package: 'lmerTest'</code></pre>
+</div>
+<div class="cell-output cell-output-stderr">
+<pre><code>The following object is masked from 'package:lme4':
+
+    lmer</code></pre>
+</div>
+<div class="cell-output cell-output-stderr">
+<pre><code>The following object is masked from 'package:stats':
+
+    step</code></pre>
+</div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 120 × 10
+   effect term    estimate std.error statistic    df  p.value conf.low conf.high
+   &lt;chr&gt;  &lt;chr&gt;      &lt;dbl&gt;     &lt;dbl&gt;     &lt;dbl&gt; &lt;dbl&gt;    &lt;dbl&gt;    &lt;dbl&gt;     &lt;dbl&gt;
+ 1 fixed  (Inter…   30.1        2.42    12.4    26.7 1.34e-12    25.2      35.1 
+ 2 fixed  timepo…    0.746      1.08     0.691  22.2 4.97e- 1    -1.49      2.98
+ 3 fixed  groupc…    8.60       3.49     2.46   26.7 2.06e- 2     1.42     15.8 
+ 4 fixed  timepo…   -0.571      1.47    -0.389  22.1 7.01e- 1    -3.62      2.48
+ 5 fixed  (Inter…   32.4        5.30     6.12   25.7 1.92e- 6    21.5      43.3 
+ 6 fixed  timepo…    6.94       1.47     4.71   22.1 1.04e- 4     3.89      9.99
+ 7 fixed  groupc…   17.0        7.63     2.22   25.7 3.52e- 2     1.27     32.7 
+ 8 fixed  timepo…    1.61       2.00     0.803  22.1 4.31e- 1    -2.54      5.76
+ 9 fixed  (Inter…   34.2        4.42     7.73   25.1 4.36e- 8    25.1      43.3 
+10 fixed  timepo…   12.4        2.40     5.17   20.1 4.62e- 5     7.39     17.4 
+# ℹ 110 more rows
+# ℹ 1 more variable: measure &lt;chr&gt;</code></pre>
+</div>
+</div>
+<p>Save the results (optional)</p>
+</section>
+</section>
+<section id="tidy-results-for-table-5-and-table-6-in-the-manuscript" class="level2">
+<h2 class="anchored" data-anchor-id="tidy-results-for-table-5-and-table-6-in-the-manuscript">Tidy Results for Table 5 and Table 6 in the Manuscript</h2>
+<p>Combine the statistics from different sources</p>
+<div class="cell">
+<div class="cell-output cell-output-stdout">
+<pre><code>                    outcome pre_placebo_n pre_placebo_mean pre_placebo_sd
+1                      grip            14            30.13           8.08
+2               chest_press            14            32.40          14.90
+3             leg_extension            14            34.18          16.41
+4                    weight            14            80.80          13.14
+5                       lbm            14            49.91           6.66
+6                       alm            14            20.90           3.19
+7                alm_height            14             7.43           1.11
+8                       fat            14            29.06           8.66
+9              visceral_fat            14             0.63           0.35
+10                       bf            14            35.21           7.14
+11                      bmd            14             1.09           0.12
+12               sppb_total            14            10.57           2.17
+13    IPAQ_Scored_total_MET            13          1279.65        1032.41
+14   EORTC_QLQ_C30_QLQTOTAL            14            78.87          21.51
+15         EORTC_QLQ_C30_QL            14            72.02          22.79
+16         EORTC_QLQ_C30_PF            14            87.62          17.51
+17         EORTC_QLQ_C30_RF            14            84.52          28.09
+18         EORTC_QLQ_C30_EF            14            73.81          26.12
+19         EORTC_QLQ_C30_CF            14            82.14          22.13
+20         EORTC_QLQ_C30_SF            14            72.62          27.43
+21         EORTC_QLQ_C30_FA            14            32.54          25.21
+22         EORTC_QLQ_C30_NV            14            10.71          27.43
+23         EORTC_QLQ_C30_PA            14            25.00          31.86
+24         EORTC_QLQ_C30_DY            14            14.29          25.20
+25         EORTC_QLQ_C30_SL            14            40.48          37.39
+26         EORTC_QLQ_C30_AP            14             9.52          27.51
+27         EORTC_QLQ_C30_CO            14            14.29          28.39
+28         EORTC_QLQ_C30_DI            14            28.57          34.24
+29         EORTC_QLQ_C30_FI            14            11.90          30.96
+30 SarQoL_Score_Total_score            14            70.34          15.32
+   pre_creatine_n pre_creatine_mean pre_creatine_sd post_placebo_n
+1              13             38.73            9.99             11
+2              13             49.37           22.15             11
+3              11             48.45           16.39             11
+4              13             92.22           17.84             11
+5              13             59.04           11.84             11
+6              13             25.17            6.50             11
+7              13              8.30            1.82             11
+8              13             31.37            9.10             11
+9              13              0.67            0.28             11
+10             13             33.58            6.56             11
+11             13              1.11            0.11             11
+12             13             11.08            1.66             11
+13             12           1396.15          891.88             11
+14             13             90.93            5.42             11
+15             13             74.36           12.01             11
+16             13             91.28            9.96             11
+17             13             94.87           10.51             11
+18             13             91.67           10.21             11
+19             13             91.03           11.00             11
+20             13             93.59           10.84             11
+21             13             16.24           10.75             11
+22             13              0.00            0.00             11
+23             13             10.26           12.80             11
+24             13              2.56            9.25             11
+25             13             17.95           32.25             11
+26             13              5.13           12.52             11
+27             13             12.82           16.88             11
+28             13             15.38           22.01             11
+29             13             15.38           22.01             11
+30             13             76.04            7.13             11
+   post_placebo_mean post_placebo_sd post_creatine_n post_creatine_mean
+1              32.37            7.39              13              38.90
+2              43.71           15.28              13              57.92
+3              51.34           13.04              11              61.44
+4              76.25            7.68              13              93.15
+5              48.91            4.47              13              60.91
+6              20.56            2.22              13              26.77
+7               7.37            0.63              13               8.76
+8              25.60            7.62              13              30.33
+9               0.61            0.33              13               0.60
+10             32.89            7.88              13              32.28
+11              1.11            0.14              13               1.10
+12             11.55            0.93              13              11.92
+13           1937.86         2279.27              13            3056.08
+14             87.77           15.90              13              91.69
+15             84.85           17.00              13              78.85
+16             92.73           13.81              13              93.85
+17             92.42           17.26              13             100.00
+18             90.15           13.34              13              91.67
+19             84.85           13.85              13              92.31
+20             87.88           22.47              13              88.46
+21             16.16           19.48              13              12.82
+22              9.09           30.15              13               1.28
+23             12.12           15.08              13              11.54
+24             12.12           22.47              13              10.26
+25             21.21           26.97              13              10.26
+26              9.09           30.15              13               5.13
+27              9.09           15.57              13               2.56
+28             18.18           34.52              13              20.51
+29             12.12           30.81              13               2.56
+30             85.32           14.56              13              82.92
+   post_creatine_sd d_placebo_n d_placebo_mean d_placebo_sd d_creatine_n
+1              9.79          14           0.62         2.70           13
+2             24.63          14           6.80         3.80           13
+3             17.58          14          11.75         7.23           13
+4             17.73          14          -0.03         1.28           13
+5             12.68          14           0.58         2.08           13
+6              7.39          14           0.56         1.02           13
+7              2.02          14           0.18         0.36           13
+8              8.32          14          -0.67         1.94           13
+9              0.20          14          -0.02         0.10           13
+10             6.74          14          -0.84         2.44           13
+11             0.11          14           0.01         0.01           13
+12             0.28          14           0.27         0.47           13
+13          2036.94          14         673.00      1903.70           13
+14             4.79          14           8.26        10.39           13
+15            10.55          14          12.12        13.62           13
+16             6.92          14           3.64        10.48           13
+17             0.00          14          10.61        18.67           13
+18             9.62          14          14.39        18.29           13
+19            11.00          14           4.55        18.40           13
+20            20.84          14          10.61        13.48           13
+21            12.71          14         -18.18        18.77           13
+22             4.62          14          -3.03        10.05           13
+23            14.25          14          -9.09        30.15           13
+24            16.01          14          -3.03        17.98           13
+25            16.01          14         -12.12        26.97           13
+26            12.52          14          -3.03        10.05           13
+27             9.25          14           0.00        14.91           13
+28            32.03          14         -15.15        22.92           13
+29             9.25          14           3.03        10.05           13
+30             9.07          14          12.57         8.88           13
+   d_creatine_mean d_creatine_sd estimate conf.low conf.high p.value cohen_d
+1             0.17          4.19     0.06    -3.28      3.40    0.97    0.02
+2             8.55          5.64     0.44    -3.71      4.59    0.83    0.09
+3            12.99          8.61     2.07    -5.45      9.59    0.57    0.26
+4             0.93          2.73     1.37    -0.80      3.55    0.20    0.62
+5             1.87          2.91     0.97    -1.63      3.57    0.45    0.37
+6             1.59          1.36     0.48    -0.60      1.55    0.37    0.43
+7             0.46          0.42     0.23    -0.14      0.59    0.21    0.57
+8            -1.05          2.45     0.02    -1.93      1.97    0.98    0.01
+9            -0.06          0.16    -0.04    -0.14      0.06    0.46   -0.31
+10           -1.29          2.35    -0.46    -2.54      1.63    0.65   -0.19
+11           -0.01          0.03    -0.02    -0.04      0.00    0.11   -0.68
+12            0.85          1.52     0.43    -0.05      0.91    0.08    0.77
+13         1799.85       2029.65  1115.90  -701.41   2933.21    0.21    0.55
+14            0.76          6.36    -3.02    -8.18      2.13    0.24   -0.53
+15            4.49         13.01    -6.86   -16.18      2.45    0.14   -0.63
+16            2.56          6.96    -0.16    -5.54      5.22    0.95   -0.02
+17            5.13         10.51     2.13    -4.20      8.47    0.49    0.30
+18            0.00          4.81    -5.73   -12.67      1.20    0.10   -0.77
+19            1.28         14.37     3.89    -5.91     13.68    0.42    0.35
+20           -5.13         19.70   -10.70   -25.60      4.20    0.15   -0.66
+21           -3.42         15.96     4.89    -7.68     17.46    0.43    0.36
+22            1.28          4.62     3.41    -3.36     10.18    0.31    0.45
+23            1.28         15.90     1.17   -11.60     13.94    0.85    0.08
+24            7.69         14.62     6.15    -7.25     19.56    0.35    0.41
+25           -7.69         30.89    -5.76   -22.19     10.67    0.47   -0.31
+26            0.00         13.61     1.91    -8.30     12.12    0.70    0.16
+27          -10.26         21.01    -7.09   -17.87      3.69    0.19   -0.56
+28            5.13         26.69    16.19    -5.88     38.26    0.14    0.66
+29          -12.82         21.68   -13.52   -26.24     -0.80    0.04   -0.91
+30            6.89          6.49    -5.06   -11.53      1.41    0.12   -0.67</code></pre>
+</div>
+</div>
+<p>Save the results</p>
+<div class="cell">
+<div class="cell-output cell-output-stderr">
+<pre><code>Warning in write.csv(total_table, "Manuscript Table5 and Table6.csv", row.names
+= F, : attempt to set 'sep' ignored</code></pre>
+</div>
+</div>
+</section>
+</section>
+
+</main>
+<!-- /main column -->
+<script id="quarto-html-after-body" type="application/javascript">
+window.document.addEventListener("DOMContentLoaded", function (event) {
+  const toggleBodyColorMode = (bsSheetEl) => {
+    const mode = bsSheetEl.getAttribute("data-mode");
+    const bodyEl = window.document.querySelector("body");
+    if (mode === "dark") {
+      bodyEl.classList.add("quarto-dark");
+      bodyEl.classList.remove("quarto-light");
+    } else {
+      bodyEl.classList.add("quarto-light");
+      bodyEl.classList.remove("quarto-dark");
+    }
+  }
+  const toggleBodyColorPrimary = () => {
+    const bsSheetEl = window.document.querySelector("link#quarto-bootstrap");
+    if (bsSheetEl) {
+      toggleBodyColorMode(bsSheetEl);
+    }
+  }
+  toggleBodyColorPrimary();  
+  const icon = "";
+  const anchorJS = new window.AnchorJS();
+  anchorJS.options = {
+    placement: 'right',
+    icon: icon
+  };
+  anchorJS.add('.anchored');
+  const isCodeAnnotation = (el) => {
+    for (const clz of el.classList) {
+      if (clz.startsWith('code-annotation-')) {                     
+        return true;
+      }
+    }
+    return false;
+  }
+  const onCopySuccess = function(e) {
+    // button target
+    const button = e.trigger;
+    // don't keep focus
+    button.blur();
+    // flash "checked"
+    button.classList.add('code-copy-button-checked');
+    var currentTitle = button.getAttribute("title");
+    button.setAttribute("title", "Copied!");
+    let tooltip;
+    if (window.bootstrap) {
+      button.setAttribute("data-bs-toggle", "tooltip");
+      button.setAttribute("data-bs-placement", "left");
+      button.setAttribute("data-bs-title", "Copied!");
+      tooltip = new bootstrap.Tooltip(button, 
+        { trigger: "manual", 
+          customClass: "code-copy-button-tooltip",
+          offset: [0, -8]});
+      tooltip.show();    
+    }
+    setTimeout(function() {
+      if (tooltip) {
+        tooltip.hide();
+        button.removeAttribute("data-bs-title");
+        button.removeAttribute("data-bs-toggle");
+        button.removeAttribute("data-bs-placement");
+      }
+      button.setAttribute("title", currentTitle);
+      button.classList.remove('code-copy-button-checked');
+    }, 1000);
+    // clear code selection
+    e.clearSelection();
+  }
+  const getTextToCopy = function(trigger) {
+      const codeEl = trigger.previousElementSibling.cloneNode(true);
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+  }
+  const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+    text: getTextToCopy
+  });
+  clipboard.on('success', onCopySuccess);
+  if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+    // For code content inside modals, clipBoardJS needs to be initialized with a container option
+    // TODO: Check when it could be a function (https://github.com/zenorocha/clipboard.js/issues/860)
+    const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+      text: getTextToCopy,
+      container: window.document.getElementById('quarto-embedded-source-code-modal')
+    });
+    clipboardModal.on('success', onCopySuccess);
+  }
+    var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+    var mailtoRegex = new RegExp(/^mailto:/);
+      var filterRegex = new RegExp('/' + window.location.host + '/');
+    var isInternal = (href) => {
+        return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+    }
+    // Inspect non-navigation links and adorn them if external
+ 	var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+    for (var i=0; i<links.length; i++) {
+      const link = links[i];
+      if (!isInternal(link.href)) {
+        // undo the damage that might have been done by quarto-nav.js in the case of
+        // links that we want to consider external
+        if (link.dataset.originalHref !== undefined) {
+          link.href = link.dataset.originalHref;
+        }
+      }
+    }
+  function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+    const config = {
+      allowHTML: true,
+      maxWidth: 500,
+      delay: 100,
+      arrow: false,
+      appendTo: function(el) {
+          return el.parentElement;
+      },
+      interactive: true,
+      interactiveBorder: 10,
+      theme: 'quarto',
+      placement: 'bottom-start',
+    };
+    if (contentFn) {
+      config.content = contentFn;
+    }
+    if (onTriggerFn) {
+      config.onTrigger = onTriggerFn;
+    }
+    if (onUntriggerFn) {
+      config.onUntrigger = onUntriggerFn;
+    }
+    window.tippy(el, config); 
+  }
+  const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+  for (var i=0; i<noterefs.length; i++) {
+    const ref = noterefs[i];
+    tippyHover(ref, function() {
+      // use id or data attribute instead here
+      let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+      try { href = new URL(href).hash; } catch {}
+      const id = href.replace(/^#\/?/, "");
+      const note = window.document.getElementById(id);
+      if (note) {
+        return note.innerHTML;
+      } else {
+        return "";
+      }
+    });
+  }
+  const xrefs = window.document.querySelectorAll('a.quarto-xref');
+  const processXRef = (id, note) => {
+    // Strip column container classes
+    const stripColumnClz = (el) => {
+      el.classList.remove("page-full", "page-columns");
+      if (el.children) {
+        for (const child of el.children) {
+          stripColumnClz(child);
+        }
+      }
+    }
+    stripColumnClz(note)
+    if (id === null || id.startsWith('sec-')) {
+      // Special case sections, only their first couple elements
+      const container = document.createElement("div");
+      if (note.children && note.children.length > 2) {
+        container.appendChild(note.children[0].cloneNode(true));
+        for (let i = 1; i < note.children.length; i++) {
+          const child = note.children[i];
+          if (child.tagName === "P" && child.innerText === "") {
+            continue;
+          } else {
+            container.appendChild(child.cloneNode(true));
+            break;
+          }
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(container);
+        }
+        return container.innerHTML
+      } else {
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        return note.innerHTML;
+      }
+    } else {
+      // Remove any anchor links if they are present
+      const anchorLink = note.querySelector('a.anchorjs-link');
+      if (anchorLink) {
+        anchorLink.remove();
+      }
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(note);
+      }
+      // TODO in 1.5, we should make sure this works without a callout special case
+      if (note.classList.contains("callout")) {
+        return note.outerHTML;
+      } else {
+        return note.innerHTML;
+      }
+    }
+  }
+  for (var i=0; i<xrefs.length; i++) {
+    const xref = xrefs[i];
+    tippyHover(xref, undefined, function(instance) {
+      instance.disable();
+      let url = xref.getAttribute('href');
+      let hash = undefined; 
+      if (url.startsWith('#')) {
+        hash = url;
+      } else {
+        try { hash = new URL(url).hash; } catch {}
+      }
+      if (hash) {
+        const id = hash.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note !== null) {
+          try {
+            const html = processXRef(id, note.cloneNode(true));
+            instance.setContent(html);
+          } finally {
+            instance.enable();
+            instance.show();
+          }
+        } else {
+          // See if we can fetch this
+          fetch(url.split('#')[0])
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.getElementById(id);
+            if (note !== null) {
+              const html = processXRef(id, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      } else {
+        // See if we can fetch a full url (with no hash to target)
+        // This is a special case and we should probably do some content thinning / targeting
+        fetch(url)
+        .then(res => res.text())
+        .then(html => {
+          const parser = new DOMParser();
+          const htmlDoc = parser.parseFromString(html, "text/html");
+          const note = htmlDoc.querySelector('main.content');
+          if (note !== null) {
+            // This should only happen for chapter cross references
+            // (since there is no id in the URL)
+            // remove the first header
+            if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+              note.children[0].remove();
+            }
+            const html = processXRef(null, note);
+            instance.setContent(html);
+          } 
+        }).finally(() => {
+          instance.enable();
+          instance.show();
+        });
+      }
+    }, function(instance) {
+    });
+  }
+      let selectedAnnoteEl;
+      const selectorForAnnotation = ( cell, annotation) => {
+        let cellAttr = 'data-code-cell="' + cell + '"';
+        let lineAttr = 'data-code-annotation="' +  annotation + '"';
+        const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+        return selector;
+      }
+      const selectCodeLines = (annoteEl) => {
+        const doc = window.document;
+        const targetCell = annoteEl.getAttribute("data-target-cell");
+        const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+        const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+        const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+        const lineIds = lines.map((line) => {
+          return targetCell + "-" + line;
+        })
+        let top = null;
+        let height = null;
+        let parent = null;
+        if (lineIds.length > 0) {
+            //compute the position of the single el (top and bottom and make a div)
+            const el = window.document.getElementById(lineIds[0]);
+            top = el.offsetTop;
+            height = el.offsetHeight;
+            parent = el.parentElement.parentElement;
+          if (lineIds.length > 1) {
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+            height = bottom - top;
+          }
+          if (top !== null && height !== null && parent !== null) {
+            // cook up a div (if necessary) and position it 
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            div.style.top = top - 2 + "px";
+            div.style.height = height + 4 + "px";
+            div.style.left = 0;
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            gutterDiv.style.top = top - 2 + "px";
+            gutterDiv.style.height = height + 4 + "px";
+          }
+          selectedAnnoteEl = annoteEl;
+        }
+      };
+      const unselectCodeLines = () => {
+        const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+        elementsIds.forEach((elId) => {
+          const div = window.document.getElementById(elId);
+          if (div) {
+            div.remove();
+          }
+        });
+        selectedAnnoteEl = undefined;
+      };
+        // Handle positioning of the toggle
+    window.addEventListener(
+      "resize",
+      throttle(() => {
+        elRect = undefined;
+        if (selectedAnnoteEl) {
+          selectCodeLines(selectedAnnoteEl);
+        }
+      }, 10)
+    );
+    function throttle(fn, ms) {
+    let throttle = false;
+    let timer;
+      return (...args) => {
+        if(!throttle) { // first call gets through
+            fn.apply(this, args);
+            throttle = true;
+        } else { // all the others get throttled
+            if(timer) clearTimeout(timer); // cancel #2
+            timer = setTimeout(() => {
+              fn.apply(this, args);
+              timer = throttle = false;
+            }, ms);
+        }
+      };
+    }
+      // Attach click handler to the DT
+      const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+      for (const annoteDlNode of annoteDls) {
+        annoteDlNode.addEventListener('click', (event) => {
+          const clickedEl = event.target;
+          if (clickedEl !== selectedAnnoteEl) {
+            unselectCodeLines();
+            const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+            if (activeEl) {
+              activeEl.classList.remove('code-annotation-active');
+            }
+            selectCodeLines(clickedEl);
+            clickedEl.classList.add('code-annotation-active');
+          } else {
+            // Unselect the line
+            unselectCodeLines();
+            clickedEl.classList.remove('code-annotation-active');
+          }
+        });
+      }
+  const findCites = (el) => {
+    const parentEl = el.parentElement;
+    if (parentEl) {
+      const cites = parentEl.dataset.cites;
+      if (cites) {
+        return {
+          el,
+          cites: cites.split(' ')
+        };
+      } else {
+        return findCites(el.parentElement)
+      }
+    } else {
+      return undefined;
+    }
+  };
+  var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+  for (var i=0; i<bibliorefs.length; i++) {
+    const ref = bibliorefs[i];
+    const citeInfo = findCites(ref);
+    if (citeInfo) {
+      tippyHover(citeInfo.el, function() {
+        var popup = window.document.createElement('div');
+        citeInfo.cites.forEach(function(cite) {
+          var citeDiv = window.document.createElement('div');
+          citeDiv.classList.add('hanging-indent');
+          citeDiv.classList.add('csl-entry');
+          var biblioDiv = window.document.getElementById('ref-' + cite);
+          if (biblioDiv) {
+            citeDiv.innerHTML = biblioDiv.innerHTML;
+          }
+          popup.appendChild(citeDiv);
+        });
+        return popup.innerHTML;
+      });
+    }
+  }
+});
+</script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>
